@@ -1,3 +1,4 @@
+import { blueprint } from "./sheet-loader.js";
 import {
   $,
   action,
@@ -147,7 +148,7 @@ export async function model(p, save, go, movie, scanObject) {
         .join("") +
       '</div><div id="description"></div><p id="evidence" class="minihelp"></p><div class="tools"><button id="outline" class="outline">Adjust shape</button><button id="jump" class="primary">Open step</button></div></section></div><div class="row modelbar"><label>Separation<input type="range" id="gap" min="0" max="120" value="93"></label><button class="outline" id="saveMesh">' +
       icon("save") +
-      ' Export GLB</button><button class="outline" id="objectScan">' +
+      ' Export GLB</button><button class="outline" id="modelBlueprint">Blueprint</button><button class="outline" id="objectScan">' +
       (p.objectScan ? "View object scan" : "Scan object in 3D") +
       '</button></div><p class="minihelp">Drag to rotate. The model uses photographed surfaces and estimated thickness. Verify hidden connections and fasteners separately. The GLB includes visible photo textures.</p>' +
       (real
@@ -429,6 +430,7 @@ export async function model(p, save, go, movie, scanObject) {
       );
       draw();
     };
+    action("modelBlueprint", () => blueprint(real ? "laptop" : "device"));
     action("objectScan", scanObject);
     action("saveMesh", () => {
       stop();

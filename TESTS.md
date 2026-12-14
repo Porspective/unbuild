@@ -2,6 +2,12 @@
 
 December 14, 2026 · Chrome desktop, macOS
 
+## Exploded blueprint
+
+The camera, laptop base and compact enclosure exported from Chrome with 48, 23 and 18 meshes respectively. The hierarchy contains 13, 9 and 7 named groups. Each has a fixed central group. Blender 5.2 imported the three examples and a fourth camera export from a four-photo scan. Each moving group had an animation track. After five seconds the meshes were separated, and at ten seconds the translations matched the starting pose within 0.00001 model units. These checks verify the exported motion. The part layouts are conjectural, and physical clearance and repair order are unverified.
+
+Chrome checks included a 360-pixel-wide viewport, Studio and Blueprint, switching layouts, separating, pausing, isolating a part and returning to the source scan. Narrow layouts were checked using desktop emulation.
+
 ## Photo scans and animation
 
 Open [Build from photos](https://porspective.github.io/unbuild/#photos). In Chrome, four real photographs of the COIL-100 desk phone (object 60 at 0°, 90°, 180° and 270°) yielded 91,208 triangles. A first version cut through the phone where the rear panel was dark. Sparse scans now check the opposite side for evidence of a matching opening. This can still miss openings visible from only one angle.

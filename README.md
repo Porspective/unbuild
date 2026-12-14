@@ -2,7 +2,15 @@
 
 Turn a teardown into a visual reassembly guide. Bring video, ordered photos or a camera. Keep the device in a fixed position and move your hands out of view between steps.
 
-[Build from four photos](https://porspective.github.io/unbuild/#photos) · [Scan a full turn](https://porspective.github.io/unbuild/#spin) · [Analyze your own video](https://porspective.github.io/unbuild/#upload) · [Rotate the HP model](https://porspective.github.io/unbuild/#3d) · [Run a fresh video scan](https://porspective.github.io/unbuild/#scan) · [Open the workbench](https://porspective.github.io/unbuild/) · [Try a missing screw](https://porspective.github.io/unbuild/#missing-screw)
+[Exploded blueprint](https://porspective.github.io/unbuild/#blueprint) · [Build from four photos](https://porspective.github.io/unbuild/#photos) · [Scan a full turn](https://porspective.github.io/unbuild/#spin) · [Analyze your own video](https://porspective.github.io/unbuild/#upload) · [Rotate the HP model](https://porspective.github.io/unbuild/#3d) · [Run a fresh video scan](https://porspective.github.io/unbuild/#scan) · [Open the workbench](https://porspective.github.io/unbuild/) · [Try a missing screw](https://porspective.github.io/unbuild/#missing-screw)
+
+## Exploded blueprint
+
+Open [the camera](https://porspective.github.io/unbuild/#blueprint) and press **Play**. Drag the separation slider, rotate the drawing, pick a component and choose **Isolate**. Switch to **Studio** to see the materials. **Export GLB** saves a ten-second animation with named groups, independent translation tracks and studio materials. Drawing labels and guide lines stay in the browser. The interactive view needs WebGL 2.
+
+From a completed photo or video scan, choose **Exploded view**. The app uses the relative bounding dimensions and a color sample from the outer mesh. It suggests the camera layout for the practice scan and scans with a fitted round feature. Change layouts using the upper-left menu. From a teardown's 3D step view, **Blueprint** opens a standalone example.
+
+These are three procedural layouts with guessed internals. The camera has 13 groups, the laptop base has 9 and the enclosure has 7. The layouts illustrate possible parts. They cannot identify hidden electronics, exact dimensions, hardware or a repair sequence. Use the original scan and reviewed step guide to check what was actually visible.
 
 ## Scan the assembled object
 
@@ -44,7 +52,7 @@ Use **Reassemble** for reverse order. **Live** requests a camera, blends in the 
 
 ## Implementation
 
-The application is static HTML, CSS and JavaScript without runtime dependencies.
+The application uses static HTML, CSS and JavaScript. The blueprint viewer loads a bundled copy of Three.js on demand.
 
 - `scan.js` handles timing, border detection and scene selection. For short sequences without pauses, it tests signed image gradients for translation and compensates for median exposure shifts. A local contrast check preserves small changes. When motion prevents a reliable comparison, it ranks frames within time windows by detail and stability. Match paused view compares a coarse grid around the frame perimeter. This mode needs one reference chosen by the user.
 - `hull.js` estimates a turn direction and camera elevation from silhouette overlap, intersects the silhouettes in a 132³ grid, cleans ambiguous voxel joins and extracts a surface net. `round-profile.js` checks the front edge against the opposing side profiles before trimming excess volume. Vertex colors use depth checks, masked bilinear sampling and smoothing in areas viewed at a shallow angle. `scan-worker.js` runs the calculation off the main thread on the site. `spin-mesh.js` renders the triangles and exports them as indexed glTF with vertex colors.
@@ -65,3 +73,5 @@ Serve the directory with `python3 -m http.server 8080 --bind 127.0.0.1` and open
 The HP material in `assets/pavilion/` comes from LaptopMedia, [HP Pavilion Gaming 15 2019 – disassembly and upgrade options](https://www.youtube.com/watch?v=JLcZh7dCcSM), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The [Wikimedia Commons copy](https://commons.wikimedia.org/wiki/File:HP_Pavilion_Gaming_15_2019_-_disassembly_and_upgrade_options.webm) records the source and license review. The excerpt runs from 00:05 to 02:39. The six short clips were trimmed, muted and resized. The seven stills were selected, rectified and used as textures. No endorsement is implied.
 
 The macro pad and the camera spin in `assets/spin.mp4` are original renders made for this project. Archivo is distributed under the SIL Open Font License in `assets/OFL-Archivo.txt`.
+
+The blueprint uses [Three.js](https://threejs.org/) with its [MIT license](vendor/three-LICENSE.txt). The geometry in components.js is generated locally.

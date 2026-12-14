@@ -20,7 +20,7 @@ export const pickerHTML = `
   </div>
   <div id="angleFilm" hidden><div id="anglePlayer"></div><div class="tools"><button class="outline" id="takeStill">Use paused frame</button><small id="stillFor"></small></div></div>
   <div class="spinNote" role="status" id="angleHelp"></div>
-  <div class="angleBottom"><div class="tools"><button id="angleFiles" class="outline">${icon("plus")} Add photos</button><button id="angleExample">Try example</button><button id="angleVideo">Video</button></div>
+  <div class="angleBottom"><div class="tools"><button id="angleFiles" class="outline">${icon("plus")} Add photos</button><button id="angleExample">Try example</button><button id="angleVideo">Video</button><button id="angleSheet">Blueprint demo</button></div>
   <div class="tools"><button id="angleCancel">Cancel</button><button class="primary" id="angleBuild">Build 3D model ${icon("next")}</button></div></div>
   <input id="angleInput" type="file" accept="image/*" multiple hidden>
   <input id="angleSingle" type="file" accept="image/*" hidden>

@@ -1,3 +1,4 @@
+import { blueprint } from "./sheet-loader.js";
 import { picker, pickerHTML } from "./angle-picker.js";
 import {
   $,
@@ -53,6 +54,7 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
       <input id="spinFrame" type="range" min="0" max="23" value="0" aria-label="Compare the scan with another angle">
       <div id="spinScore"></div>
       <button id="spinEdit" hidden>Edit photos</button>
+      <button class="primary" id="spinBlueprint" disabled>${icon("layers")} Exploded view</button>
       <button class="outline" id="spinDownload">${icon("save")} Export GLB</button>
     </div>
    </div>
@@ -98,6 +100,7 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
     press($("spinPlay"), on);
     text("spinPlay", on ? "Ⅱ Pause" : "▶ Play");
   });
+  action("angleSheet", () => blueprint());
   action("spinPlay", () => display.play(!playing));
   reduced.addEventListener(
     "change",
@@ -194,6 +197,7 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
     $("spinPhotos").disabled = busy;
     text("spinStatus", msg);
     for (const id of [
+      "spinBlueprint",
       "spinDownload",
       "spinLink",
       "plain",
@@ -420,7 +424,10 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
     $(id).oninput = () => {
       source();
       if (mesh) {
-        $("spinDownload").disabled = $("spinLink").disabled = true;
+        $("spinBlueprint").disabled =
+          $("spinDownload").disabled =
+          $("spinLink").disabled =
+            true;
         text("spinStatus", "Rebuild to apply the new settings.");
       }
     };
@@ -435,6 +442,10 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
       press($("plain"), id === "plain");
       press($("painted"), id !== "plain");
     });
+  action("spinBlueprint", () => {
+    display.play(false);
+    blueprint(isDemo || result.round ? "camera" : "device", mesh);
+  });
   action("spinDownload", () =>
     download(
       spinGLB(mesh, {

@@ -441,3 +441,51 @@ test("round fitting needs both side profiles and an actual face edge", () => {
   scene.frames[1].mask.fill(0);
   assert.equal(roundProfile(scene, 12), undefined);
 });
+
+import { assembly, dimensions } from "./components.js";
+import { positionAt } from "./mechanism.js";
+
+test("blueprint layouts use named moving parts and repeatable endpoints", () => {
+  for (const [kind, n] of [
+    ["camera", 13],
+    ["laptop", 9],
+    ["device", 7],
+  ]) {
+    const { parts, root } = assembly(kind);
+    assert.equal(parts.length, n);
+    assert.equal(new Set(parts.map((p) => p.group.name)).size, n);
+    assert.equal(parts.filter((p) => p.offset.lengthSq() === 0).length, 1);
+    for (const p of parts) {
+      assert.ok(p.group.children.length);
+      assert.equal(positionAt(p, 0).length(), 0);
+      assert.ok(positionAt(p, 1).distanceTo(p.offset) < 1e-6);
+      let prev = 0;
+      for (let i = 0; i <= 40; i++) {
+        const dist = positionAt(p, i / 40).length();
+        assert.ok(dist >= prev);
+        prev = dist;
+      }
+      assert.equal(p.group.userData.origin, "Illustrative estimate");
+    }
+    root.traverse((o) => {
+      if (!o.geometry) return;
+      const pos = o.geometry.attributes.position;
+      assert.ok(pos.count >= 3 && pos.array.every(Number.isFinite));
+      assert.equal(pos.count, o.geometry.attributes.normal.count);
+    });
+  }
+});
+test("upload layout uses proportions and tint without changing source coordinates", () => {
+  const mesh = {
+    pos: new Float32Array([-2, -1, -0.5, 2, 1, 0.5]),
+    rgb: new Uint8Array([250, 95, 35, 250, 95, 35]),
+  };
+  const before = mesh.pos.slice(),
+    fit = dimensions(mesh);
+  assert.deepEqual(fit, { h: 0.5, d: 0.25, tint: 0xfa5f23 });
+  const { root, materials } = assembly("device", fit);
+  assert.equal(root.scale.y, 0.75);
+  assert.ok(Math.abs(root.scale.z - 1.5 / 1.33) < 1e-6);
+  assert.equal(materials.shell.color.getHex(), 0xfa5f23);
+  assert.deepEqual(mesh.pos, before);
+});

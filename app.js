@@ -1,3 +1,4 @@
+import { blueprint } from "./sheet-loader.js";
 import { spinStudio } from "./spin.js";
 import { model } from "./model.js";
 import { pavilion, isExample } from "./pavilion.js";
@@ -847,6 +848,7 @@ async function start() {
   } else open(old || demo());
   if (location.hash === "#upload") input.welcome();
   if (location.hash === "#spin") startSpin(false);
+  if (location.hash === "#blueprint") blueprint();
   if (location.hash === "#photos") startSpin(false, true);
 }
 start();
