@@ -7,13 +7,26 @@ export function picture(data, w, h) {
     l[i] = (data[j] + data[j + 1] * 2 + data[j + 2]) >> 2;
   return { data, w, h, l };
 }
-export function sample(src, w = 240, h = 0) {
+export function sample(src, w = 240, h = 0, crop = null, smooth = false) {
   const c = document.createElement("canvas");
   const r = (src.videoHeight || src.height) / (src.videoWidth || src.width);
   c.width = w;
   c.height = h || Math.round(w * r);
   const g = c.getContext("2d", { willReadFrequently: true });
-  g.drawImage(src, 0, 0, c.width, c.height);
+  if (smooth) g.imageSmoothingQuality = "high";
+  if (crop)
+    g.drawImage(
+      src,
+      crop.x * src.videoWidth,
+      crop.y * src.videoHeight,
+      crop.w * src.videoWidth,
+      crop.h * src.videoHeight,
+      0,
+      0,
+      c.width,
+      c.height,
+    );
+  else g.drawImage(src, 0, 0, c.width, c.height);
   return picture(
     g.getImageData(0, 0, c.width, c.height).data,
     c.width,

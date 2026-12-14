@@ -1494,3 +1494,36 @@ dialog.modelDialog {
     line-height: 1.15;
   }
 }
+#body #cropCanvas {
+  display: block;
+  max-width: 100%;
+  width: auto;
+  max-height: 42dvh;
+  touch-action: none;
+  margin: 12px auto;
+}
+#body #settings {
+  align-items: flex-end;
+}
+#strategy {
+  padding: 9px;
+  border: 1px solid #b5bdbb;
+  border-radius: 7px;
+  background: white;
+  font: inherit;
+  color: inherit;
+  display: block;
+  height: 40px;
+}
+#body #options {
+  gap: 8px 18px;
+}
+#options label {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 13px;
+}
+#body .tile img {
+  object-fit: contain;
+}

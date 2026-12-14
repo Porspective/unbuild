@@ -818,6 +818,7 @@ async function start() {
     if (location.protocol !== "file:")
       history.replaceState(null, "", location.pathname + location.search);
   } else open(old || demo());
+  if (location.hash === "#upload") input.welcome();
 }
 start();
 

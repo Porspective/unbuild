@@ -21,7 +21,7 @@ December 14, 2026 · Chrome desktop, macOS
 
 The full upload, a 960×540 working excerpt, and the bundled 640×360 excerpt each gave seven selected states and six transitions without manual editing. These are three encodes of one development video. The target was six large removals, excluding screws, cables and individual hand movements. The lower-resolution scan flagged a view change at the cover. The names above are human annotations. The test does not measure automatic naming, dimensional accuracy or a population success rate.
 
-## Other footage
+## Earlier laptop trials
 
 Three additional full-length MP4 conversions were checked privately, along with shorter excerpts. All four sources are from the same laptop channel. Results should not be extrapolated to other products or handheld cameras.
 
@@ -32,6 +32,32 @@ Three additional full-length MP4 conversions were checked privately, along with 
 | [Acer Aspire 16](https://commons.wikimedia.org/wiki/File:How_to_open_Acer_Aspire_16_(A16-51GM)_-_disassembly_and_upgrade_options.webm) | 6 | Some changes were camera repositioning or moved material. A graphic-heavy section collapsed into a single transition. |
 
 The earlier HP scan yielded 13 candidate changes in the working excerpt. The final grouping removed duplicates and isolated inserts. Review remains necessary. For edited footage, use short time ranges and add clean before/after stills manually when an overlay hides the part.
+
+## Broader video trials
+
+[Open the local video picker](https://porspective.github.io/unbuild/#upload). Tests used the normal file input in Chrome on macOS. Counts below measure frame selection. A frame is a moment to check, and a pair can contain zero, one or several removals. The third-party clips below were used privately and are excluded from this repository.
+
+| Input | What the scanner selected | What a person still needs to check |
+|---|---|---|
+| [iFixit iPhone 7 battery guide](https://www.ifixit.com/Guide/iPhone%2B7%2BBattery%2BReplacement/67528), 15-second adhesive pull | Four review frames, previously none | The hand moves away from the phone. This is one operation. Counting the three intervals as three removed parts would be wrong. |
+| [Assembly101](https://assembly-101.github.io/), three 25-second views of the same toy sequence from the multi-camera demo | Seven review frames per angle, previously none | The person moves the toy and covers it. These are correlated views of one task. |
+| [Sony QX100](https://archive.org/details/SGNL_By_Sony_83), 3 min 18 s | Sixteen review frames. The earlier four picks skipped from 0:10.5 to 3:14.5. | The new timeline includes the open camera and internal boards, but also a title and closing graphic. |
+| [Tabletop fan](https://archive.org/details/bigclive_20230521), 9 min 53 s | Sixteen review frames spanning the clip | The case opening and electronics are visible. Later sections include a circuit diagram. Trim to the relevant interval. |
+| [Modular action camera](https://archive.org/details/youtube-EeWODNa5ic4), 19 min | Automatic review included two workbench views among sixteen picks. After pausing at 8:36 and choosing **Match paused view**, all thirteen picks showed the blue work surface. | The reference was manually chosen. Hands still obscure parts. This tests scene filtering, with no claim of thirteen disassembly steps. |
+
+## Controlled comparisons
+
+The original macro pad MP4 has six known visual states. Each occupies two seconds, and the second transition removes the four corner screws. The earlier baseline is commit `63a9e12`. We compared selected timestamps with state boundaries and checked the thumbnails. These variants share one rendered source and were used during development.
+
+| Variant | Baseline selected frames | Updated selected frames |
+|---|---:|---:|
+| 5× speed, 2.4 seconds | 4 | 6 |
+| Animated white overlay on black bars in a 520 × 924 portrait edit | 0 | 6 |
+| Moving crop with sinusoidal horizontal and vertical shifts and pulsing exposure | 0 | 6 |
+| Approximately 6 minutes at 2 fps | 2 in the first 4 minutes | 6 across the full range |
+| Portrait H.264 MOV, reversed MP4, VP9 WebM | 6 each | 6 each |
+
+The shaky clip retained the six stages, but the screw step was classified as a part group. A temporary red screen, reduced brightness and a MOV with rotation metadata were also tested separately. Each produced six selected frames. A four-second static clip yielded no proposed steps. The assembly switch, forward playback of the corresponding source interval, manual cropping, stopping a scan, rescanning and adding frames by hand were checked in the browser.
 
 ## Regression and export
 

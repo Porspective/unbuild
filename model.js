@@ -320,8 +320,8 @@ export async function model(p, save, go, movie) {
       if (video) {
         if (real) film.src = clip(selected);
         else {
-          const start = p.times[selected],
-            end = p.times[selected + 1];
+          const start = Math.min(p.times[selected], p.times[selected + 1]),
+            end = Math.max(p.times[selected], p.times[selected + 1]);
           if (!film.hasAttribute("src")) film.src = sourceURL;
           film.currentTime = start;
           film.ontimeupdate = () => {

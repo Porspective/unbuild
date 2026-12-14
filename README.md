@@ -2,7 +2,7 @@
 
 Turn a teardown into a visual reassembly guide. Bring video, ordered photos or a camera. Keep the device in a fixed position and move your hands out of view between steps.
 
-[Rotate the HP model](https://porspective.github.io/unbuild/#3d) · [Run a fresh video scan](https://porspective.github.io/unbuild/#scan) · [Open the workbench](https://porspective.github.io/unbuild/) · [Try a missing screw](https://porspective.github.io/unbuild/#missing-screw)
+[Analyze your own video](https://porspective.github.io/unbuild/#upload) · [Rotate the HP model](https://porspective.github.io/unbuild/#3d) · [Run a fresh video scan](https://porspective.github.io/unbuild/#scan) · [Open the workbench](https://porspective.github.io/unbuild/) · [Try a missing screw](https://porspective.github.io/unbuild/#missing-screw)
 
 ## Try the example
 
@@ -19,7 +19,11 @@ Use **Reassemble** for reverse order. **Live** requests a camera, blends in the 
 ## Capture and privacy
 
 - Aim down at a textured, stationary surface under steady light. Start with the item intact. Remove one part at a time and leave the shot clear for about two seconds. Put removed pieces outside the frame. Print a parts mat to keep track of each group.
-- The first scan covers up to 240 seconds. Videos longer than 90 seconds start with major changes grouped. Uncheck grouping and rescan to look for finer details. Set an interval and rescan to replace the selection. Each pass samples at most 321 frames, so use short sections for quick changes. Add or remove frames manually. A guide can contain 2–80 stills. Very small parts, glare, hands, edits and camera movement can all create errors.
+- Automatic scans sample the full duration, with a maximum of 641 analysis frames. Over 90 seconds, grouping starts on. Use **Stop scan** to pick a shorter interval, or turn off grouping and rescan for finer changes. Even a full-range scan can miss short events. A guide can contain 2–80 stills.
+- For a video with cuts, pause on a clear shot of the workbench, select **Match paused view**, then **Rescan range**. It compares the colors and brightness around the edges. Similar backgrounds can match by accident. Try **Moving camera** for a shortlist of moments across a busy clip or **Still moments** for pauses alone.
+- **Trim dark bars** detects paired borders. Use **Crop view** to isolate the item in a split screen or exclude captions. Cropping applies to both automatic and manual stills. The original video stays intact. Changing the crop or rescanning replaces the selection on success.
+- Check **Assembly video** if the last frame shows the finished item. Steps will be stored in teardown order so **Reassemble** follows the original sequence. **Film** plays the corresponding interval forward in both cases.
+- Check every proposed pair for a real change. Close-ups, glare, moving hands and tools can all be mistaken for parts. Remove frames or pause and add better ones before **Find changes**. No camera angle can reveal the hidden side of a part.
 - No account, analytics, upload service or external inference. The application processes media in the browser. Projects are saved in IndexedDB on the current origin. The original video is not stored. Browsers can clear local data. Export a .unbuild file for a portable backup. It contains project photos and notes in plain JSON. Imports are limited to 125 MB. The print command also supports Save as PDF in compatible browsers.
 - Live camera access needs permission on a secure origin or localhost. Browser video decoder support varies. Try H.264 MP4 or JPEG photos if a file fails.
 
@@ -27,6 +31,7 @@ Use **Reassemble** for reverse order. **Live** requests a camera, blends in the 
 
 The application is static HTML, CSS and JavaScript without runtime dependencies.
 
+- `scan.js` handles timing, border detection and scene selection. For short sequences without pauses, it tests signed image gradients for translation and compensates for median exposure shifts. A local contrast check preserves small changes. When motion prevents a reliable comparison, it ranks frames within time windows by detail and stability. Match paused view compares a coarse grid around the frame perimeter. This mode needs one reference chosen by the user.
 - `vision.js` groups low-motion intervals and splits isolated small changes. It matches textured points and estimates a similarity transform with outlier rejection. A separate change mask groups connected regions, handles hollow shapes and searches for repeated texture. Candidate locations and part quantities are separate estimates.
 - Long-video analysis compares regional changes in both directions, estimates the camera background from the temporal median of the frame margins and checks whether apparent new pixels vanish between geometrically aligned endpoints. The filter can skip real intermediate states when those states are short or occluded.
 - `geometry.js` fits density-connected change contours around pins, forms convex hulls and uses separating axes to stack overlapping pieces. `model.js` projects the resulting prisms with an orthographic camera. `glb.js` writes textured triangles into binary glTF 2.0. The estimated geometry is intended for part placement. It is unsuitable for measurement or fabrication.

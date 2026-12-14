@@ -165,3 +165,83 @@ test("video grouping preserves the six large transitions on the HP fixture", () 
       lo + " to " + hi,
     );
 });
+
+import { bands, intervals, matchView, selectFrames } from "./scan.js";
+
+test("short edits and long ranges retain the six reference states", () => {
+  const pad = frames(144, 96);
+  for (const seconds of [2.4, 12, 360, 1800]) {
+    const n = intervals(seconds);
+    assert.ok(n <= 640);
+    const state = (i) => Math.min(5, Math.floor((i / n) * 6));
+    const samples = Array.from({ length: n + 1 }, (_, i) => pad[state(i)]);
+    const result = selectFrames(samples, seconds, seconds > 90);
+    assert.deepEqual(result.indices.map(state), [0, 1, 2, 3, 4, 5]);
+    assert.equal(result.method, "steady");
+  }
+});
+test("a dark border is trimmed only on paired edges", () => {
+  const matte = (top, bottom) => {
+    const data = Buffer.alloc(100 * 100 * 4, 90);
+    data.fill(0, 0, top * 400);
+    data.fill(0, (100 - bottom) * 400);
+    return picture(data, 100, 100);
+  };
+  assert.equal(bands([matte(25, 0)]), null);
+  assert.equal(bands([matte(0, 0)]), null);
+  const b = bands([matte(25, 25), matte(0, 0), matte(25, 25)]);
+  assert.equal(b.w, 1);
+  assert.ok(Math.abs(b.h - 0.5) < 0.03);
+});
+test("review mode rejects static inputs and groups shots by the selected background", () => {
+  const clip = frames(144, 96);
+  const set = Array.from({ length: 96 }, (_, i) => {
+    const f = clip[Math.floor(i / 16)];
+    const data = Buffer.from(f.data);
+    for (let y = 0; y < f.h; y++)
+      for (let x = 0; x < f.w; x++) {
+        if (x >= 24 && x < 120 && y >= 19 && y < 77) continue;
+        const k = 4 * (y * f.w + x);
+        data[k] = i % 2 ? 180 : 14;
+        data[k + 1] = 85;
+        data[k + 2] = i % 2 ? 18 : 198;
+      }
+    return picture(data, f.w, f.h);
+  });
+  const picked = matchView(set, set[0], 32, false);
+  assert.ok(picked.length >= 3);
+  assert.ok(picked.every((i) => i % 2 === 0));
+  assert.ok(selectFrames(set, 32).method === "review");
+  for (const mode of ["auto", "steady", "moving"])
+    assert.ok(
+      selectFrames(Array(48).fill(clip[0]), 10, false, mode).indices.length < 2,
+    );
+});
+test("small camera shifts and exposure changes are separated from teardown changes", () => {
+  const pad = frames(144, 96);
+  const moving = Array.from({ length: 48 }, (_, i) => {
+    const f = pad[Math.floor(i / 8)];
+    const data = Buffer.alloc(f.data.length);
+    const dx = Math.round(4 * Math.sin(i)),
+      dy = Math.round(3 * Math.cos(2 * i)),
+      offset = Math.round(10 * Math.cos(i));
+    for (let y = 0; y < f.h; y++)
+      for (let x = 0; x < f.w; x++) {
+        const j =
+          Math.min(f.h - 1, Math.max(0, y + dy)) * f.w +
+          Math.min(f.w - 1, Math.max(0, x + dx));
+        for (let k = 0; k < 3; k++)
+          data[4 * (y * f.w + x) + k] = Math.min(
+            255,
+            Math.max(0, f.data[4 * j + k] + offset),
+          );
+      }
+    return picture(data, f.w, f.h);
+  });
+  const r = selectFrames(moving, 12);
+  assert.equal(r.method, "compensated");
+  assert.deepEqual(
+    r.indices.map((i) => Math.floor(i / 8)),
+    [0, 1, 2, 3, 4, 5],
+  );
+});

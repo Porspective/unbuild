@@ -1,12 +1,6 @@
+import { intervals, bands, selectFrames, matchView } from "./scan.js";
 import { credit } from "./pavilion.js";
-import {
-  sample,
-  settled,
-  majorFrames,
-  changes,
-  motion,
-  clamp,
-} from "./vision.js";
+import { sample, changes, motion, clamp } from "./vision.js";
 import {
   $,
   icon,
@@ -67,6 +61,9 @@ const choice = (id, i, a, b) =>
   b +
   "</small></span></button>";
 export function capture(open) {
+  let crop = null,
+    approximate = false,
+    cached = null;
   let localMovie,
     fromHP = false;
   let isCurrent,
@@ -93,6 +90,9 @@ export function capture(open) {
     }
     if (url) URL.revokeObjectURL(url);
     url = source = localMovie = null;
+    crop = null;
+    approximate = false;
+    cached = null;
     fromHP = false;
     results = [];
     busy = false;
@@ -101,7 +101,9 @@ export function capture(open) {
   const setBusy = (on, note = "") => {
     busy = on;
     $("controls").inert = $("review").inert = on;
+    if ($("settings")) $("settings").inert = $("options").inert = on;
     if (source) source.inert = on;
+    $("make").disabled = on || results.length < 2;
     $("progressBox").hidden = !on;
     $("loadProgress").value = 0;
     text("process", note);
@@ -109,12 +111,12 @@ export function capture(open) {
   function welcome() {
     isCurrent = show(
       "New teardown",
-      "<p>Start with the assembled item. Keep the camera steady and move your hands away for two seconds after each removal.</p>" +
+      "<p>Choose a video of a teardown or assembly. A clear pause after each change gives the best results.</p>" +
         choice(
           "useVideo",
           "video",
           "Analyze a video",
-          "Find still moments and highlight likely changes.",
+          "MP4, MOV or WebM if supported by your browser.",
         ) +
         choice(
           "useCamera",
@@ -270,7 +272,13 @@ export function capture(open) {
         (results.length === 1 ? " frame" : " frames") +
         " · " +
         Math.max(0, results.length - 1) +
-        (results.length === 2 ? " change" : " changes"),
+        (approximate
+          ? results.length === 2
+            ? " pair to review"
+            : " pairs to review"
+          : results.length === 2
+            ? " change"
+            : " changes"),
     );
     if (kind === "photos" && results.length)
       $("still").src = results[active].src;
@@ -279,17 +287,17 @@ export function capture(open) {
       $("right").disabled = active >= results.length - 1;
     }
   }
-  function add(t = null) {
+  function add(t = null, region = crop) {
     if (results.length >= LIMIT)
       throw Error("80 frames saved. Finish this project before adding more.");
     if (t !== null && results.some((a) => Math.abs(a.t - t) < 0.06))
       throw Error("That frame is already included.");
-    const item = { src: snap(source), t };
+    const item = { src: snap(source, 1440, region), t };
     results.push(item);
     if (t !== null) results.sort((a, b) => a.t - b.t);
     return results.indexOf(item);
   }
-  async function scan(valid) {
+  async function scan(valid, region = crop) {
     if (busy || !source || !Number.isFinite(source.duration)) return;
     const sign = controller.signal;
     const from = +$("from").value,
@@ -299,30 +307,83 @@ export function capture(open) {
         "Set a start and end inside the clip, at least a quarter second apart.",
       );
     source.pause();
+    if (source.seeking) return warn("Let the video finish seeking first.");
+    const strategy = $("strategy").value;
+    const anchorTime = source.currentTime;
     setBusy(true, "Looking for stable views…");
     text("err", "");
-    const old = results;
+    const old = results,
+      oldCrop = crop,
+      oldApprox = approximate;
+    let cancelled = false;
+    const skip = $("skipScan");
+    skip.hidden = false;
+    skip.onclick = () => {
+      cancelled = true;
+      skip.disabled = true;
+    };
     try {
-      const samples = [],
+      let samples = [],
         times = [];
-      const count = Math.min(320, Math.max(10, Math.ceil((to - from) * 3)));
-      const h = Math.round((144 * source.videoHeight) / source.videoWidth);
-      if (h > 600 || h < 24)
-        throw Error("Use a standard portrait or landscape video.");
-      for (let i = 0; i <= count; i++) {
-        const t = Math.min(
-          source.duration - 0.04,
-          from + ((to - from) * i) / count,
-        );
-        await seek(source, t, sign);
-        if (!valid()) return;
-        samples.push(sample(source, 144, h));
-        times.push(t);
-        $("loadProgress").value = (0.78 * i) / count;
+      const seconds = to - from,
+        count = intervals(seconds);
+      const key = JSON.stringify([from, to, $("trim").checked, region]);
+      if (cached?.key === key) region = cached.region;
+      else if (region === null && $("trim").checked) {
+        const probes = [];
+        for (const k of [0.08, 0.5, 0.91]) {
+          await seek(source, from + seconds * k, sign);
+          if (!valid()) return;
+          probes.push(sample(source, 160, 160));
+        }
+        region = bands(probes);
       }
-      const raw = settled(samples);
-      const group = $("major").checked;
-      const good = group ? majorFrames(samples, raw) : raw;
+      const aspect =
+        (source.videoHeight * (region?.h ?? 1)) /
+        (source.videoWidth * (region?.w ?? 1));
+      if (aspect > 4 || aspect < 0.25)
+        throw Error("Choose a wider or taller work area.");
+      const w = Math.min(144, Math.round(Math.sqrt(20500 / aspect))),
+        h = Math.round(w * aspect);
+      let anchor;
+      if (strategy === "match") {
+        await seek(source, anchorTime, sign);
+        if (!valid()) return;
+        anchor = sample(source, w, h, region, count <= 160);
+      }
+      if (cached?.key === key) {
+        samples = cached.samples;
+        times = cached.times;
+      } else {
+        cached = null;
+        for (let i = 0; i <= count; i++) {
+          const t = Math.min(
+            source.duration - 0.04,
+            from + ((to - from) * i) / count,
+          );
+          await seek(source, t, sign);
+          if (!valid()) return;
+          if (cancelled)
+            throw Error(
+              "Scan stopped. Set a shorter range and rescan, or add frames by hand.",
+            );
+          samples.push(sample(source, w, h, region, count <= 160));
+          times.push(t);
+          $("loadProgress").value = (0.78 * i) / count;
+        }
+        // Retain one analysis window only, released on close or a range change.
+        cached = { key, region, samples, times };
+      }
+      skip.hidden = true;
+      text("process", "Checking camera movement and scene changes…");
+      await tick();
+      if (!valid()) return;
+      const { indices: good, method } = anchor
+        ? {
+            indices: matchView(samples, anchor, seconds, $("major").checked),
+            method: "match",
+          }
+        : selectFrames(samples, seconds, $("major").checked, strategy);
       if (good.length > LIMIT)
         throw Error(
           "Lots of activity. Scan a shorter section or add frames manually.",
@@ -332,33 +393,133 @@ export function capture(open) {
       for (const [j, i] of good.entries()) {
         await seek(source, times[i], sign);
         if (!valid()) return;
-        add(times[i]);
+        if (!results.length || times[i] - results.at(-1).t >= 0.06)
+          add(times[i], region);
         $("loadProgress").value = 0.78 + (0.22 * (j + 1)) / good.length;
       }
       if (results.length < 2) {
         results = old;
+        if (!old.length) crop = region;
         warn(
-          "No clear sequence found. Pause the clip and use Add frame before and after a removal.",
+          "No clear sequence in that range. " +
+            (old.length ? "Kept the previous frames. " : "") +
+            "Pause and add two frames, or try Moving camera.",
         );
       } else {
+        crop = region;
+        approximate = method === "review" || method === "match";
+        const note =
+          method === "match"
+            ? "Similar backgrounds · Check the selected views for hands or unrelated shots."
+            : approximate
+              ? "Review frames · Remove hands and cuts. For mixed angles, pause on the bench and rescan with Match paused view."
+              : method === "compensated"
+                ? "Camera motion compensated. Check each frame for drift or missed parts."
+                : "Check for hands and duplicates. Pause to add a frame.";
         text(
           "feedback",
-          group
-            ? "Check for cuts and hands. To see smaller changes, turn off grouping and rescan. The video stays available under 3D → Film until you change projects or reload."
-            : "Remove hands or duplicates. Pause to add a frame. Use 3D → Film to review the video until you change projects or reload.",
+          note +
+            (crop ? " Work area cropped." : "") +
+            (seconds > 240
+              ? " Full range sampled. Rescan short sections for finer changes."
+              : ""),
         );
       }
+      text("area", crop ? "Edit crop" : "Crop view");
       gallery(0);
       await seek(source, results[0]?.t ?? from, sign);
     } catch (e) {
       if (valid()) {
         results = old;
+        crop = oldCrop;
+        approximate = oldApprox;
         gallery();
         warn(e.message);
       }
     } finally {
-      if (valid()) setBusy(false);
+      if (valid()) {
+        skip.hidden = true;
+        skip.disabled = false;
+        setBusy(false);
+      }
     }
+  }
+  function chooseArea(valid) {
+    source.pause();
+    const c = $("cropCanvas"),
+      g = c.getContext("2d");
+    const scale = Math.min(
+      1,
+      900 / Math.max(source.videoWidth, source.videoHeight),
+    );
+    c.width = Math.round(source.videoWidth * scale);
+    c.height = Math.round(source.videoHeight * scale);
+    let box = crop || { x: 0, y: 0, w: 1, h: 1 },
+      start;
+    const draw = () => {
+      g.drawImage(source, 0, 0, c.width, c.height);
+      const x = box.x * c.width,
+        y = box.y * c.height,
+        w = box.w * c.width,
+        h = box.h * c.height;
+      g.fillStyle = "rgba(8,18,22,.58)";
+      g.beginPath();
+      g.rect(0, 0, c.width, c.height);
+      g.rect(x, y, w, h);
+      g.fill("evenodd");
+      g.strokeStyle = "#FBC74A";
+      g.lineWidth = 3;
+      g.strokeRect(x, y, w, h);
+      $("applyArea").disabled = box.w < 0.09 || box.h < 0.09;
+    };
+    const pos = (e) => {
+      const b = c.getBoundingClientRect();
+      return [
+        clamp((e.clientX - b.left) / b.width),
+        clamp((e.clientY - b.top) / b.height),
+      ];
+    };
+    c.onpointerdown = (e) => {
+      start = pos(e);
+      c.setPointerCapture(e.pointerId);
+    };
+    c.onpointermove = (e) => {
+      if (!start) return;
+      const [x, y] = pos(e);
+      box = {
+        x: Math.min(x, start[0]),
+        y: Math.min(y, start[1]),
+        w: Math.abs(x - start[0]),
+        h: Math.abs(y - start[1]),
+      };
+      draw();
+    };
+    c.onpointerup = c.onpointercancel = () => {
+      start = null;
+    };
+    function panel(open) {
+      $("region").hidden = !open;
+      source.parentElement.hidden = open;
+      for (const id of [
+        "controls",
+        "settings",
+        "options",
+        "review",
+        "feedback",
+        "make",
+      ])
+        $(id).hidden = open;
+    }
+    panel(true);
+    draw();
+    action("cancelArea", () => panel(false));
+    const run = (b) => {
+      panel(false);
+      $("trim").checked = false;
+      scan(valid, b);
+    };
+    action("applyArea", () => run(box));
+    action("whole", () => run(null));
   }
   function watching(valid) {
     let last,
@@ -423,10 +584,13 @@ export function capture(open) {
             "></video>"
           : '<img style="display:block;max-width:100%;max-height:38dvh" alt="Selected frame" id="still">') +
         "</div>" +
-        '<div id="progressBox" hidden><p id="process"></p><progress id="loadProgress" value="0" max="1"></progress></div>' +
+        (vid
+          ? '<div id="region" hidden><p class="minihelp">Drag around the work area. Rescanning replaces the selected frames.</p><canvas id="cropCanvas"></canvas><div class="tools"><button id="applyArea" class="primary">Scan area</button><button id="whole">Full frame</button><button id="cancelArea">Cancel</button></div></div>'
+          : "") +
+        '<div id="progressBox" hidden><p id="process"></p><progress id="loadProgress" value="0" max="1"></progress><button id="skipScan" hidden>Stop scan</button></div>' +
         '<div id="controls" class="tools">' +
         (vid
-          ? '<button class="outline" id="grab">+ Add frame</button><button class="outline" id="backTick" aria-label="Back one tenth of a second">−0.1s</button><button class="outline" id="nextTick" aria-label="Forward one tenth of a second">+0.1s</button><label>Start (s)<input id="from" type="number" min="0" value="0" step="0.1" style="width:90px"></label><label>End (s)<input id="to" type="number" min="0" step="0.1" style="width:90px"></label><button class="outline" id="rescan">Rescan range</button><label><input type="checkbox" id="major"> Group major changes</label>'
+          ? '<button class="outline" id="grab">+ Add frame</button><button class="outline" id="backTick" aria-label="Back one tenth of a second">−0.1s</button><button class="outline" id="nextTick" aria-label="Forward one tenth of a second">+0.1s</button><button class="outline" id="area">Crop view</button></div><div id="settings" class="tools"><label>Start (s)<input id="from" type="number" min="0" value="0" step="0.1" style="width:90px"></label><label>End (s)<input id="to" type="number" min="0" step="0.1" style="width:90px"></label><label>Scan mode<select id="strategy"><option value="auto">Automatic</option><option value="steady">Still moments</option><option value="moving">Moving camera</option><option value="match">Match paused view</option></select></label><button class="outline" id="rescan">Rescan range</button></div><div id="options" class="tools"><label><input type="checkbox" id="major"> Group changes</label><label><input type="checkbox" id="trim" checked> Trim dark bars</label><label><input type="checkbox" id="reverse"> Assembly video</label>'
           : cam
             ? '<button class="primary" id="grab">Capture frame</button><button class="outline" id="auto" aria-pressed="false">Auto capture off</button>'
             : "") +
@@ -476,9 +640,25 @@ export function capture(open) {
           throw Error(
             "Please use a saved video with a known duration of at least half a second.",
           );
-        $("to").value = Math.min(240, Math.floor(source.duration * 100) / 100);
+        $("to").value = Math.floor(source.duration * 100) / 100;
         $("major").checked = source.duration > 90;
-        action("rescan", () => scan(valid));
+        action("rescan", () => scan(valid, $("trim").checked ? null : crop));
+        $("trim").onchange = () => scan(valid, null);
+        action("area", () => chooseArea(valid));
+        $("strategy").onchange = () =>
+          text(
+            "feedback",
+            $("strategy").value === "match"
+              ? "Pause on the workbench, then rescan. The scanner will look for a similar background."
+              : "Rescan the range to replace the current frames.",
+          );
+        $("reverse").onchange = () =>
+          text(
+            "feedback",
+            $("reverse").checked
+              ? "Assembly video · The last frame becomes the assembled reference. Film plays in the original direction."
+              : "Teardown · The first frame is the assembled reference.",
+          );
         for (const [id, n] of [
           ["backTick", -0.1],
           ["nextTick", 0.1],
@@ -504,11 +684,6 @@ export function capture(open) {
         });
         setBusy(false);
         await scan(valid);
-        if (valid() && source.duration > 240 && +$("from").value === 0)
-          text(
-            "feedback",
-            "Scanned the first 240 seconds. Change the range and rescan to replace the selection, or add frames from anywhere in the video.",
-          );
       } else if (cam) {
         setBusy(true, "Requesting the camera…");
         const input = await camera();
@@ -560,15 +735,19 @@ export function capture(open) {
   }
   async function commit(valid) {
     if (busy || results.length < 2) return;
+    const order =
+      kind === "video" && $("reverse").checked
+        ? [...results].reverse()
+        : results;
     const p = {
       id: uid(),
       title: $("projectName").value.trim() || "My teardown",
       phase: "log",
       step: 0,
       steps: [],
-      shots: results.map((r) => r.src),
+      shots: order.map((r) => r.src),
       credit: fromHP ? credit : undefined,
-      times: kind === "video" ? results.map((r) => r.t) : undefined,
+      times: kind === "video" ? order.map((r) => r.t) : undefined,
     };
     auto = false;
     source?.pause();
@@ -587,6 +766,12 @@ export function capture(open) {
           Math.abs(Math.log(a.width / a.height / (b.width / b.height))) > 0.07
             ? { kind: "View change", pins: [], locked: false }
             : changes(A, B);
+        if (approximate) {
+          if (!d.locked || d.kind === "View change") {
+            d.pins = [];
+            d.kind = "View change";
+          } else d.kind = "Review change";
+        }
         const slot =
           String.fromCharCode(65 + Math.floor(((i - 1) % 18) / 3)) +
           (((i - 1) % 3) + 1) +
@@ -600,14 +785,16 @@ export function capture(open) {
             : 1,
           slot,
           note:
-            !d.locked || d.kind === "View change"
-              ? "The view changed. Check alignment and mark where each part came from."
-              : d.pins.length
-                ? d.pins.length > 1 &&
-                  ["Part group", "Cover or assembly"].includes(d.kind)
-                  ? "Several areas changed. They may belong to one part. Check the count and name the part."
-                  : "Check each suggested location, then name the part and verify the count."
-                : "No clear change. Add a pin to the part in the earlier photo.",
+            approximate && d.kind === "Review change"
+              ? "Selected from moving footage. Check whether the change is a hand, a tool or a real part."
+              : !d.locked || d.kind === "View change"
+                ? "The view changed. Check alignment and mark where each part came from."
+                : d.pins.length
+                  ? d.pins.length > 1 &&
+                    ["Part group", "Cover or assembly"].includes(d.kind)
+                    ? "Several areas changed. They may belong to one part. Check the count and name the part."
+                    : "Check each suggested location, then name the part and verify the count."
+                  : "No clear change. Add a pin to the part in the earlier photo.",
           reviewed: false,
           done: false,
           pins: d.pins,

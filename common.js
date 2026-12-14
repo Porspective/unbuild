@@ -80,9 +80,11 @@ export function load(src) {
     im.src = src;
   });
 }
-export function snap(src, max = 1440) {
-  const w = src.videoWidth || src.width,
-    h = src.videoHeight || src.height,
+export function snap(src, max = 1440, crop = null) {
+  const W = src.videoWidth || src.width,
+    H = src.videoHeight || src.height,
+    w = W * (crop?.w ?? 1),
+    h = H * (crop?.h ?? 1),
     z = Math.min(1, max / Math.max(w, h));
   if (Math.max(w / h, h / w) > 4)
     throw Error("Choose a standard portrait or landscape frame.");
@@ -90,7 +92,17 @@ export function snap(src, max = 1440) {
   const c = document.createElement("canvas");
   c.width = Math.round(w * z);
   c.height = Math.round(h * z);
-  c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+  c.getContext("2d").drawImage(
+    src,
+    W * (crop?.x || 0),
+    H * (crop?.y || 0),
+    w,
+    h,
+    0,
+    0,
+    c.width,
+    c.height,
+  );
   return c.toDataURL("image/jpeg", 0.91);
 }
 export async function camera() {
