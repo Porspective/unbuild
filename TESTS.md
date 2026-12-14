@@ -2,6 +2,14 @@
 
 December 14, 2026 · Chrome desktop, macOS
 
+## Video to 3D
+
+Chrome on macOS ran the upload path with a rendered camera clip and six edited variants. The full turn, reverse, hold, added shake, portrait, landscape and uneven-speed clips all exported. The uneven-speed mesh still showed distortion. The scanner rejected a static clip, half-turn, incomplete trim, two turns, a reversed path, a cut and the HP teardown. Trimming the two-turn clip to a single turn recovered a scan. These are development fixtures. The checks cannot catch every bad turn.
+
+In a separate browser test, a canvas playing the practice camera supplied a simulated camera stream. The actual MediaRecorder and scan path exported models from MP4 and WebM. The tests also exercised denied permission, cancellation and camera release. Physical phone capture remains unverified.
+
+The same 14 private COIL-100 photo sequences described below ran through the new selection pass. Thirteen produced meshes and object 68 was rejected. Blender opened the 13 real-object sequence exports, seven rendered orbit exports and both simulated camera exports. All 22 had positive signed volume, zero non-manifold edges and a 12-second rotation returning to its start. This checks file and mesh integrity. Surface detail and depth can still be wrong.
+
 ## Exploded blueprint
 
 The camera, laptop base and compact enclosure exported from Chrome with 48, 23 and 18 meshes respectively. The hierarchy contains 13, 9 and 7 named groups. Each has a fixed central group. Blender 5.2 imported the three examples and a fourth camera export from a four-photo scan. Each moving group had an animation track. After five seconds the meshes were separated, and at ten seconds the translations matched the starting pose within 0.00001 model units. These checks verify the exported motion. The part layouts are conjectural, and physical clearance and repair order are unverified.
@@ -18,7 +26,9 @@ The old and new eight-photo exports both scored about 95% on input outlines. The
 
 The photo tests cover missing or duplicate views, mixed crops, rearranging and replacing photos, playback, pausing, reduced motion and recovery using stills from a playable video. Four silhouettes leave more of the shape unconstrained than a full orbit. A high overlap on those four views says little about the geometry between them. The video benchmark below applies only to the full 24-view input.
 
-## 3D object scans
+## Earlier fixed-interval video benchmark
+
+The numbers below describe the previous 24-frame sampler in commit 03d5caa. The new video path checks 49 timestamps before picking 24 views. Its selection can change, so the other angles are no longer a strictly held-out test.
 
 The [practice camera](https://porspective.github.io/unbuild/#spin) starts with a rendered 72-frame video. In Chrome it produced a 91,052-triangle colored mesh from 24 frames. The solver has no source mesh. It uses a round feature detector developed on this example. Turn off the colors with **Shape**. Download the GLB and run `node check-spin.mjs Object-scan.glb` with FFmpeg on PATH. The script projects the exported triangles back onto the other 48 views. The practice camera averaged 97.3% silhouette intersection over union in this check.
 

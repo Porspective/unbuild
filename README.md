@@ -2,7 +2,16 @@
 
 Turn a teardown into a visual reassembly guide. Bring video, ordered photos or a camera. Keep the device in a fixed position and move your hands out of view between steps.
 
-[Exploded blueprint](https://porspective.github.io/unbuild/#blueprint) · [Build from four photos](https://porspective.github.io/unbuild/#photos) · [Scan a full turn](https://porspective.github.io/unbuild/#spin) · [Analyze your own video](https://porspective.github.io/unbuild/#upload) · [Rotate the HP model](https://porspective.github.io/unbuild/#3d) · [Run a fresh video scan](https://porspective.github.io/unbuild/#scan) · [Open the workbench](https://porspective.github.io/unbuild/) · [Try a missing screw](https://porspective.github.io/unbuild/#missing-screw)
+[Video to 3D](https://porspective.github.io/unbuild/#video) · [Exploded blueprint](https://porspective.github.io/unbuild/#blueprint) · [Build from four photos](https://porspective.github.io/unbuild/#photos) · [Scan a full turn](https://porspective.github.io/unbuild/#spin) · [Analyze your own video](https://porspective.github.io/unbuild/#upload) · [Rotate the HP model](https://porspective.github.io/unbuild/#3d) · [Run a fresh video scan](https://porspective.github.io/unbuild/#scan) · [Open the workbench](https://porspective.github.io/unbuild/) · [Try a missing screw](https://porspective.github.io/unbuild/#missing-screw)
+
+## Film a turn
+
+Open [Video to 3D](https://porspective.github.io/unbuild/#video) or choose **New teardown → Video to 3D**. Choose a saved clip, try the example or use the camera on a supported browser. Camera access requires permission on HTTPS or localhost. The recorder requests video only and stops at 30 seconds. Keep the tab visible while recording.
+
+1. Set the intact object against a plain contrasting background. Frame the whole object with space around it.
+2. Start at the front. Keep a constant distance and height. Turn the object once in 8–15 seconds, keeping hands out of frame. Stop on the starting view.
+3. The scanner checks 49 samples and picks 24 views for the outer mesh. It can skip pauses and compensate for some image shake. Compare the rotating shape with the source. **Export GLB** here saves the scanned surface. **Exploded view** creates a separate illustrative assembly.
+4. If the scan fails, trim to one turn or pick four views manually. Edited footage, camera motion, symmetry, busy backgrounds, reflections and uneven speed can still cause bad models or rejection. Use **Analyze a teardown** for footage of parts being removed.
 
 ## Exploded blueprint
 
@@ -14,7 +23,7 @@ These are three procedural layouts with guessed internals. The camera has 13 gro
 
 ## Scan the assembled object
 
-Open **New teardown → Scan an object in 3D**. To see how it works, choose **Try example → Build 3D model**. The example photos are views of an original rendered camera.
+Open **New teardown → Photos to 3D**. To see how it works, choose **Try example → Build 3D model**. The example photos are views of an original rendered camera.
 
 1. Take a photo from the front. Walk a quarter of the way around the object to your right for each of the next three photos. Keep the camera at one height and distance, with the whole object against a plain, contrasting background.
 2. Fill the four labeled positions individually or select several photos together. Check the order before you build. Select a picture to move, remove or replace it. For a better view of rounded corners, switch to **8 photos** and fill the four diagonals.

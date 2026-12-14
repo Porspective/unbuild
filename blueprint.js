@@ -2,7 +2,7 @@ import { icon, download } from "./common.js";
 import { renderAssembly, animatedGLB } from "./mechanism.js";
 import { dimensions } from "./components.js";
 
-export function blueprint(type = "camera", mesh = null) {
+export function blueprint(type = "camera", mesh = null, videoStart = null) {
   if (document.getElementById("sheet")) return;
   const source = dimensions(mesh);
   const dialog = document.createElement("dialog");
@@ -11,6 +11,7 @@ export function blueprint(type = "camera", mesh = null) {
   dialog.innerHTML = `
  <header><div class="bpTitle">${icon("layers")}<select aria-label="Assembly layout" id="bpType"><option value="camera">Compact camera</option><option value="laptop">Laptop base</option><option value="device">Device enclosure</option></select>
  <small>${source ? "Scan proportions · guessed parts" : "Concept model · guessed parts"}</small></div>
+ ${videoStart ? '<button id="bpVideo" aria-label="Video to 3D">' + icon("video") + "<span>Video to 3D</span></button>" : ""}
  <div class="bpModes"><button id="bpDraft" aria-pressed="true">Blueprint</button><button id="bpReal" aria-pressed="false">Studio</button></div>
  <button id="bpSave" aria-label="Export animated GLB">${icon("save")}<span>Export GLB</span></button>
  <button id="bpClose" aria-label="Close blueprint">${icon("x")}</button></header>
@@ -32,6 +33,11 @@ export function blueprint(type = "camera", mesh = null) {
   const el = (id) => dialog.querySelector("#bp" + id),
     note = el("Notes");
   let canvas = el("Canvas");
+  if (videoStart)
+    el("Video").onclick = () => {
+      dialog.close();
+      videoStart();
+    };
   el("Type").value = type;
   let view,
     raf,

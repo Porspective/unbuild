@@ -1,3 +1,5 @@
+import { orbitPanel, orbitCamera } from "./orbit-capture.js";
+import { inspectOrbit, alignedFrames } from "./orbit.js";
 import { blueprint } from "./sheet-loader.js";
 import { picker, pickerHTML } from "./angle-picker.js";
 import {
@@ -34,13 +36,14 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
     "3D object scan",
     `
    ${pickerHTML}
+   ${orbitPanel}
    <div id="spinMain">
    <div class="spinTop">
     <div><b id="spinName">Camera · practice video</b><div class="spinNote" id="spinStatus" role="status">Opening the sample…</div></div>
-    <div class="tools"><button id="spinExample">Example</button><button class="outline" id="spinAdd">Video</button><button class="primary" id="spinPhotos">${icon("plus")} Photos</button></div>
+    <div class="tools"><button id="spinExample">Example</button><button class="outline" id="spinAdd">New video</button><button class="primary" id="spinPhotos">${icon("plus")} Photos</button></div>
     <input type="file" hidden id="spinFile" accept="video/*,.mov,.mp4,.webm,.m4v">
    </div>
-   <div class="spinSplit">
+   <div class="spinSplit" id="spinSplit">
     <div class="spinBoard">
       <canvas id="spinMesh" tabindex="0" aria-label="Rotate your scan by dragging or using the arrow keys"></canvas>
       <div class="seg" id="spinModes"><button id="painted" aria-pressed="true">Color</button><button id="plain" aria-pressed="false">Shape</button></div>
@@ -72,8 +75,9 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
        <div class="spinSettings"><label>Start (s)<input type="number" id="spinStart" step="0.01" min="0" value="0"></label><label>End (s)<input type="number" step="0.01" min="0" id="spinEnd"></label><button id="spinCut" class="outline">Use this turn</button></div>
      </div>
    </details>
-   <div class="spinFoot">
-    <div><b>Start with four photos.</b><p class="spinNote">Take the front, right, back and left from the same height. Add diagonal shots for smoother corners. For video, film one steady turn against a plain background.</p>
+   <div class="spinFoot" id="spinFoot">
+    <div id="spinVideoNote" hidden><b>Estimated outer surface</b><p class="spinNote">Check the model from each side. Exploded view uses guessed parts.</p></div>
+    <div id="spinAdvice"><b>Start with four photos.</b><p class="spinNote">Take the front, right, back and left from the same height. Add diagonal shots for smoother corners. For video, film one steady turn against a plain background.</p>
     <p class="spinNote">The scan estimates the outer shape. Hidden surfaces and recesses can be wrong. Scale is relative.</p></div>
     <div id="spinNext"><button class="primary" id="spinLink">${guide ? (guide.objectScan ? "Replace saved scan" : "Save to guide") : "Start a teardown"} ${icon("next")}</button>
     <small>${guide ? "For " + escape(guide.title) : "Keep this scan with the steps."}</small></div>
@@ -100,6 +104,41 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
     press($("spinPlay"), on);
     text("spinPlay", on ? "Ⅱ Pause" : "▶ Play");
   });
+  const recorder = orbitCamera({
+    signal,
+    submit: (file, duration) => {
+      leavePanel();
+      openClip(file, duration);
+    },
+  });
+  let turnNote = "",
+    videoMode = false;
+  function openPanel() {
+    display.play(false);
+    video.pause();
+    $("spinMain").hidden = true;
+    $("orbitPanel").hidden = false;
+    $("orbitBack").hidden = !images.length && !videoURL;
+    text("dialogTitle", "Video to 3D");
+    $("modal").scrollTop = 0;
+    recorder.preview();
+  }
+  function leavePanel() {
+    recorder.hide();
+    $("orbitPanel").hidden = true;
+    $("spinMain").hidden = false;
+    text("dialogTitle", "3D object scan");
+  }
+  action("orbitUpload", () => $("spinFile").click());
+  action("orbitExample", () => {
+    leavePanel();
+    openClip();
+  });
+  action("orbitPhotos", () => {
+    leavePanel();
+    edit();
+  });
+  action("orbitBack", leavePanel);
   action("angleSheet", () => blueprint());
   action("spinPlay", () => display.play(!playing));
   reduced.addEventListener(
@@ -121,6 +160,22 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
       text("dialogTitle", open ? "Build from photos" : "3D object scan");
       $("modal").scrollTop = 0;
       if (!open && ready && resume) display.play(true);
+      if (
+        !open &&
+        !images.length &&
+        !videoURL &&
+        !isDemo &&
+        showPhotos === "video"
+      )
+        queueMicrotask(() => {
+          if (
+            valid() &&
+            !videoURL &&
+            !images.length &&
+            !$("spinPhotos").disabled
+          )
+            openPanel();
+        });
       if (!open && !images.length && !videoURL && isDemo) {
         queueMicrotask(() => {
           if (valid() && !images.length && isDemo && !$("spinPhotos").disabled)
@@ -135,6 +190,8 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
   action("spinStills", () => edit([], false, true));
   async function photos(list, demo) {
     releaseVideo();
+    videoMode = false;
+    turnNote = "";
     isDemo = demo;
     frames = [];
     images = [];
@@ -189,6 +246,9 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
   });
   function state(busy, msg) {
     ready = !!mesh && !busy;
+    $("spinSplit").hidden = false;
+    $("spinAdvice").hidden = videoMode;
+    $("spinVideoNote").hidden = !videoMode;
     if (!ready) display.play(false);
     $("spinEdit").hidden = busy || ![4, 8].includes(frames.length);
     $("spinStills").hidden =
@@ -211,12 +271,15 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
       $(id).disabled = busy;
     $("spinAdjust").inert = busy;
     $("spinFrame").disabled = busy || !images.length;
+    if ($("spinTrim")) $("spinVideo").controls = !busy;
     $("spinMesh").style.visibility = ready ? "visible" : "hidden";
     $("spinMessage").hidden = ready;
     text("spinMessage", busy ? msg : "Check the source view");
     if (busy) $("spinError").hidden = true;
-    $("spinNext").hidden = isDemo;
-    $("spinRebuild").disabled = busy || !images.length;
+    $("spinNext").hidden = isDemo || !ready;
+    $("spinFoot").hidden = videoMode && (isDemo || !ready);
+    $("spinRebuild").disabled =
+      busy || (!images.length && !(videoMode && !$("spinTrim").hidden));
   }
   function fail(e) {
     if (!valid()) return;
@@ -232,7 +295,10 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
     );
     $("spinError").hidden = false;
     $("spinAdjust").open = !!images.length || !$("spinTrim").hidden;
-    if (!images.length) text("spinMessage", "Try four photos instead");
+    if (videoMode) {
+      $("spinSplit").hidden = true;
+      $("spinError").scrollIntoView({ block: "nearest" });
+    } else if (!images.length) text("spinMessage", "Try four photos instead");
   }
   function source(sync = false) {
     const i = +slider.value,
@@ -312,7 +378,8 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
         result.used +
           " views · " +
           (mesh.indices.length / 3).toLocaleString() +
-          " triangles · Drag to rotate",
+          " triangles · " +
+          (turnNote || "Drag to rotate"),
       );
       $("spinAdjust").open = false;
       display.play(!reduced.matches);
@@ -358,21 +425,55 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
         b = +$("spinEnd").value;
       if (!(a >= 0 && b - a >= 1 && b <= video.duration + 0.01))
         throw Error("Select at least a second inside the video.");
-      state(true, "Reading the turn…");
+      images = [];
+      frames = [];
+      mesh = result = null;
+      turnNote = "";
+      $("spinSource").width = 1;
+      text("spinCount", "");
+      text("spinScore", "");
+      state(true, "Checking the turn…");
       const list = [];
-      for (let i = 0; i < 24; i++) {
-        await seek(video, a + ((b - a) * i) / 24 + 0.006, signal);
+      const samples = [];
+      for (let i = 0; i <= 48; i++) {
+        const time = Math.min(b - 0.01, a + ((b - a) * i) / 48 + 0.006);
+        await seek(video, time, signal);
         if (!valid()) return;
         list.push(snap(video, 240));
-        text("spinStatus", "Reading angle " + (i + 1) + " of 24…");
+        const im = await load(list.at(-1));
+        if (!valid()) return;
+        samples.push(sample(im, im.width, im.height));
+        if (i % 4 === 0) {
+          const c = $("spinSource");
+          c.width = im.width;
+          c.height = im.height;
+          c.getContext("2d").drawImage(im, 0, 0);
+          text("spinCount", Math.round((i * 100) / 48) + "%");
+        }
+        text("spinStatus", "Checking view " + (i + 1) + " of 49…");
       }
       await seek(video, a + 0.006, signal);
-      if (valid()) await decode(list);
+      if (!valid()) return;
+      const turn = inspectOrbit(samples, +$("spinThreshold").value);
+      const { urls, active } = alignedFrames(
+        turn.views,
+        turn.selected.map((i) => list[i]),
+      );
+      turnNote = [
+        active ? "Stabilized" : "",
+        turn.paused ? "Skipped pauses" : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      await decode(urls);
     } catch (e) {
       fail(e);
     }
   }
-  async function openClip(file) {
+  async function openClip(file, recordedDuration = 0) {
+    videoMode = true;
+    turnNote = "";
+    $("spinAdjust").open = false;
     isDemo = !file;
     releaseVideo();
     images = [];
@@ -398,13 +499,23 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
       const src = (videoURL = URL.createObjectURL(blob));
       await event(video, "loadeddata", () => (video.src = src), signal);
       if (!valid()) return;
-      if (!Number.isFinite(video.duration) || video.duration < 1)
+      // Some MediaRecorder WebM files omit duration metadata. Ask the
+      // decoder to locate the end, then seek back before sampling.
+      if (!Number.isFinite(video.duration)) {
+        await event(video, "seeked", () => (video.currentTime = 1e8), signal);
+        await seek(video, 0, signal);
+        if (!valid()) return;
+      }
+      const length = Number.isFinite(video.duration)
+        ? video.duration
+        : recordedDuration;
+      if (!length || length < 1)
         throw Error(
           "Choose a saved video with at least one second of footage.",
         );
       $("spinTrim").hidden = false;
       $("spinStart").value = 0;
-      $("spinEnd").value = video.duration.toFixed(3);
+      $("spinEnd").value = length.toFixed(3);
       await readTurn();
     } catch (e) {
       if (!valid()) return;
@@ -432,7 +543,7 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
       }
     };
   action("spinCut", readTurn);
-  action("spinRebuild", build);
+  action("spinRebuild", () => (videoMode ? readTurn() : build()));
   action("spinLess", () => display.zoom(0.84));
   action("spinMore", () => display.zoom(1.19));
   action("spinReset", display.reset);
@@ -459,11 +570,13 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
       "Object-scan.glb",
     ),
   );
-  action("spinAdd", () => $("spinFile").click());
+  action("spinAdd", openPanel);
   $("spinFile").onchange = (e) => {
     const file = e.target.files[0];
     e.target.value = "";
     if (file) {
+      isDemo = false;
+      if (!$("orbitPanel").hidden) leavePanel();
       if (!$("anglePanel").hidden) $("angleCancel").click();
       openClip(file);
     }
@@ -484,6 +597,9 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
     $("spinRound").value = saved.roundFit === false ? "off" : "auto";
     state(true, "Reading saved views…");
     decode(saved.frames).catch(fail);
+  } else if (showPhotos === "video") {
+    state(false, "Choose a video.");
+    openPanel();
   } else if (showPhotos) {
     isDemo = true;
     state(false, "Add four photos to begin.");

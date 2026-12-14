@@ -2296,3 +2296,113 @@ dialog.spinDialog {
     font-size: 10px;
   }
 }
+
+/* A video or a private camera recording enters the same scan pipeline. */
+#body #orbitPanel:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 28px;
+}
+.orbitStage {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0b1f2b;
+}
+#body #orbitPreview {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  max-height: 58dvh;
+  object-fit: contain;
+}
+#orbitTag {
+  position: absolute;
+  left: 13px;
+  top: 13px;
+  background: #071c29da;
+  color: #fff;
+  padding: 6px 10px;
+  font: 12px var(--mono);
+  border-radius: 5px;
+}
+#orbitFrame {
+  position: absolute;
+  inset: 11%;
+  border: 1px dashed #ffffffbc;
+  border-radius: 16px;
+  pointer-events: none;
+}
+.orbitCopy h3 {
+  font-size: clamp(23px, 3vw, 34px);
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+#body .orbitCopy p {
+  font-size: 15px;
+  line-height: 1.46;
+  margin: 10px 0;
+  color: #405048;
+}
+#orbitLive:not([hidden]),
+#orbitButtons:not([hidden]) {
+  margin: 18px 0 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+#body #orbitButtons button,
+#body #orbitLive button {
+  padding: 0 5px;
+  font-size: 14px;
+}
+.orbitCopy small {
+  display: block;
+  color: var(--soft);
+  font-size: 13px;
+}
+#body #orbitWarning {
+  color: #88360b;
+  background: #fff2e3;
+  padding: 10px;
+  border-radius: 8px;
+}
+#sheet #bpVideo {
+  display: flex;
+  gap: 6px;
+}
+@media (max-width: 800px) {
+  #sheet #bpVideo span {
+    display: none;
+  }
+  #body #orbitPanel:not([hidden]) {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+  #body #orbitPreview {
+    max-height: 33dvh;
+  }
+  .orbitCopy {
+    max-width: 510px;
+    margin: auto;
+  }
+}
+@media (max-width: 410px) {
+  #sheet #bpVideo {
+    padding: 0;
+    width: 35px;
+  }
+  #sheet .bpTitle {
+    flex: 1;
+    min-width: 0;
+    display: block;
+  }
+  #sheet #bpType {
+    width: 100%;
+  }
+  #sheet .bpTitle small {
+    display: block;
+    font-size: 10px;
+  }
+}

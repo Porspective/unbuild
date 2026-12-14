@@ -489,3 +489,96 @@ test("upload layout uses proportions and tint without changing source coordinate
   assert.equal(materials.shell.color.getHex(), 0xfa5f23);
   assert.deepEqual(mesh.pos, before);
 });
+
+import { inspectOrbit, stabilization } from "./orbit.js";
+const orbitInput = frames(160, 160, "assets/spin.mp4");
+const probes = (seq) =>
+  Array.from(
+    { length: 49 },
+    (_, i) => seq[Math.min(seq.length - 1, Math.floor((i * seq.length) / 48))],
+  );
+test("video selection preserves even spacing and skips long holds", () => {
+  assert.equal(orbitInput.length, 72);
+  const forward = inspectOrbit(probes(orbitInput));
+  assert.deepEqual(
+    forward.selected,
+    Array.from({ length: 24 }, (_, i) => i * 2),
+  );
+  assert.equal(stabilization(forward.views).active, false);
+  assert.equal(
+    inspectOrbit(probes([...orbitInput].reverse())).views.length,
+    24,
+  );
+  for (const seq of [
+    [
+      ...Array(15).fill(orbitInput[0]),
+      ...orbitInput,
+      ...Array(10).fill(orbitInput.at(-1)),
+    ],
+    [
+      ...orbitInput.slice(0, 24),
+      ...Array(18).fill(orbitInput[23]),
+      ...orbitInput.slice(24),
+    ],
+  ]) {
+    const { paused, selected } = inspectOrbit(probes(seq));
+    assert.ok(paused >= 6);
+    assert.equal(new Set(selected).size, 24);
+    assert.ok(selected.every((n, i) => !i || n > selected[i - 1]));
+  }
+});
+test("a partial, repeated or reversed path cannot masquerade as one continuous turn", () => {
+  const half = orbitInput.slice(0, 36);
+  assert.throws(() => inspectOrbit(probes(half)), /last view/);
+  assert.throws(
+    () => inspectOrbit(probes([...half, ...half.slice().reverse()])),
+    /out and back/,
+  );
+  assert.throws(
+    () => inspectOrbit(probes([...orbitInput, ...orbitInput])),
+    /repeat/,
+  );
+  assert.throws(
+    () =>
+      inspectOrbit(
+        probes([...orbitInput.slice(0, 22), ...orbitInput.slice(45)]),
+      ),
+    /line up|changing scene|jumps/,
+  );
+  assert.throws(
+    () => inspectOrbit(Array(49).fill(half[0])),
+    /different angles/,
+  );
+});
+test("stabilization preserves orbit displacement and removes irregular motion", () => {
+  const views = Array.from({ length: 24 }, (_, i) => ({
+    x: 110 + 14 * Math.cos((i * Math.PI) / 12),
+    y: 105,
+    width: 165,
+    height: 98,
+  }));
+  assert.equal(stabilization(views).active, false);
+  const shifted = views.map((a, i) => ({
+    ...a,
+    x: a.x + (i % 2 ? -9 : 9),
+    y: a.y + (i % 2 ? 5 : -5),
+  }));
+  const fit = stabilization(shifted);
+  assert.ok(fit.active);
+  for (let i = 0; i < 24; i++) {
+    assert.ok(Math.abs(shifted[i].x + fit.offsets[i][0] - views[i].x) < 0.01);
+    assert.equal(shifted[i].y + fit.offsets[i][1], views[i].y);
+  }
+});
+test("a teardown with changes of viewpoint is rejected as a 360 scan", () => {
+  const samples = frames(240, 135, "assets/pavilion/scan.mp4", "fps=49/154,");
+  assert.throws(() => inspectOrbit(samples), /changing scene|last view|jumps/);
+});
+test("the practice camera uses the orange body finish rather than dark trim", () => {
+  const { mesh } = buildScan(orbitFrames);
+  const { tint } = dimensions(mesh);
+  const r = tint >> 16,
+    g = (tint >> 8) & 255,
+    b = tint & 255;
+  assert.ok(r > 100 && r > 2 * g && g > b);
+});

@@ -117,15 +117,21 @@ export function capture(open, orbit, hasScan = false) {
         choice(
           "useVideo",
           "video",
-          "Analyze a video",
+          "Analyze a teardown",
           "MP4, MOV or WebM if supported by your browser.",
         ) +
         (orbit
           ? choice(
+              "useTurn",
+              "expand",
+              "Video to 3D",
+              "Film one full turn or upload a saved video.",
+            ) +
+            choice(
               "useSpin",
               "expand",
-              "Scan an object in 3D",
-              "Use four photos or a video of the assembled object.",
+              "Photos to 3D",
+              "Start with four sides and add diagonal photos.",
             )
           : "") +
         choice(
@@ -184,7 +190,10 @@ export function capture(open, orbit, hasScan = false) {
       }
     });
     const file = $("chooseFile");
-    if (orbit) action("useSpin", orbit);
+    if (orbit) {
+      action("useSpin", () => orbit("photos"));
+      action("useTurn", () => orbit("video"));
+    }
     action("useVideo", () => {
       file.accept = "video/*";
       file.multiple = false;

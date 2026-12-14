@@ -26,7 +26,9 @@ import { clamp, sample, similar, compare, apply } from "./vision.js";
 for (const i of document.querySelectorAll("[data-i]"))
   i.innerHTML = icon(i.dataset.i);
 const cam = liveCamera(),
-  input = capture(open, () => startSpin(false, true)),
+  input = capture(open, (mode) =>
+    startSpin(false, mode === "video" ? "video" : true),
+  ),
   c = $("surface"),
   g = c.getContext("2d");
 let p,
@@ -848,7 +850,9 @@ async function start() {
   } else open(old || demo());
   if (location.hash === "#upload") input.welcome();
   if (location.hash === "#spin") startSpin(false);
-  if (location.hash === "#blueprint") blueprint();
+  if (location.hash === "#blueprint")
+    blueprint("camera", null, () => startSpin(false, "video"));
+  if (location.hash === "#video") startSpin(false, "video");
   if (location.hash === "#photos") startSpin(false, true);
 }
 start();

@@ -36,7 +36,10 @@ export function dimensions(mesh) {
       b = rgb[i + 2];
     const k = (r >> 5) * 64 + (g >> 5) * 8 + (b >> 5);
     const group = bins.get(k) || [0, 0, 0, 0];
-    group[0] += 1 + (Math.max(r, g, b) - Math.min(r, g, b)) / 80;
+    // Favor a repeated body color over neutral rims, trim and the
+    // scanner’s underexposed undersides. Limit the vote of small accents.
+    const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+    group[0] += 1 + Math.min(6, (chroma / 56) ** 2);
     group[1] += r;
     group[2] += g;
     group[3] += b;
