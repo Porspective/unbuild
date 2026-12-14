@@ -125,7 +125,7 @@ export function capture(open, orbit, hasScan = false) {
               "useSpin",
               "expand",
               "Scan an object in 3D",
-              "Start with a full turn of the assembled object.",
+              "Use four photos or a video of the assembled object.",
             )
           : "") +
         choice(

@@ -2,16 +2,18 @@
 
 Turn a teardown into a visual reassembly guide. Bring video, ordered photos or a camera. Keep the device in a fixed position and move your hands out of view between steps.
 
-[Scan an object in 3D](https://porspective.github.io/unbuild/#spin) · [Analyze your own video](https://porspective.github.io/unbuild/#upload) · [Rotate the HP model](https://porspective.github.io/unbuild/#3d) · [Run a fresh video scan](https://porspective.github.io/unbuild/#scan) · [Open the workbench](https://porspective.github.io/unbuild/) · [Try a missing screw](https://porspective.github.io/unbuild/#missing-screw)
+[Build from four photos](https://porspective.github.io/unbuild/#photos) · [Scan a full turn](https://porspective.github.io/unbuild/#spin) · [Analyze your own video](https://porspective.github.io/unbuild/#upload) · [Rotate the HP model](https://porspective.github.io/unbuild/#3d) · [Run a fresh video scan](https://porspective.github.io/unbuild/#scan) · [Open the workbench](https://porspective.github.io/unbuild/) · [Try a missing screw](https://porspective.github.io/unbuild/#missing-screw)
 
 ## Scan the assembled object
 
-Open **New teardown → Scan an object in 3D**. The practice camera is an original render. The app builds its mesh from the same video input you can use with your own object.
+Open **New teardown → Scan an object in 3D**. To see how it works, choose **Try example → Build 3D model**. The example photos are views of an original rendered camera.
 
-1. Film one slow, even 360° turn before taking anything apart. Keep the whole object centered at the same distance, just above table height. Use a plain background in a different color and leave space around the object. A rotating stand with a fixed camera is easiest.
-2. Click **Choose video**. Drag to rotate, or use the arrow keys. Switch to **Shape** to see the geometry without the photo colors. Move the source slider to compare a view against the mesh.
-3. If your clip starts early or ends late, use **Adjust the scan** to set the start and end of a single turn. Change the threshold if the orange line misses the edge. Try the other direction if a detail appears on the wrong side.
-4. **Export GLB** saves the colored surface. **Start a teardown** keeps the scan with the steps you record next. For an existing project, choose **3D → Scan object in 3D**. Load your video and save it to the guide. A guide stores 24 small reference frames and the scan settings. Backups include those photos.
+1. Take a photo from the front. Walk a quarter of the way around the object to your right for each of the next three photos. Keep the camera at one height and distance, with the whole object against a plain, contrasting background.
+2. Fill the four labeled positions individually or select several photos together. Check the order before you build. Select a picture to move, remove or replace it. For a better view of rounded corners, switch to **8 photos** and fill the four diagonals.
+3. Choose **Build 3D model**. The model turns automatically unless your device requests reduced motion. Pause, drag or use the arrow keys to inspect a side. The source slider lines the model up with an input view. Switch to **Shape** to see the geometry without color.
+4. **Export GLB** saves a colored mesh with a 12-second turntable animation. Choose the Turntable animation if your viewer opens on a still frame. **Start a teardown** keeps your scan with the steps you record next. To add a scan to an existing guide, choose **3D → Scan object in 3D → Photos**. Guide backups include the reference photos.
+
+If you already have a video, choose **Video**. The automatic scan expects a slow, even 360° turn. Use **Adjust the scan** to trim the clip to one turn. If the camera speed varies, choose **Pick four frames from this video**. Pause on each side and press **Use paused frame**. A photo can fill a missing view. The browser has to be able to play the clip first.
 
 This scan estimates a single outer surface from silhouettes. The step view still uses separate part outlines and estimated thicknesses. An intact object scan cannot establish how the pieces fit inside it. Deep recesses may fill in, level views can be mirrored, and uneven speed, clutter or a drifting camera can distort the shape. The scan has no physical scale.
 

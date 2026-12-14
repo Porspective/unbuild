@@ -122,7 +122,7 @@ export function parse(s) {
     const { frames, direction, threshold, elevation } = p.objectScan;
     valid(
       Array.isArray(frames) &&
-        frames.length >= 8 &&
+        (frames.length === 4 || frames.length >= 8) &&
         frames.length <= 48 &&
         frames.every(
           (x) =>

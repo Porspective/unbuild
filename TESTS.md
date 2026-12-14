@@ -2,6 +2,14 @@
 
 December 14, 2026 · Chrome desktop, macOS
 
+## Photo scans and animation
+
+Open [Build from photos](https://porspective.github.io/unbuild/#photos). In Chrome, four real photographs of the COIL-100 desk phone (object 60 at 0°, 90°, 180° and 270°) yielded 57,052 triangles. A first version cut through the phone where the rear panel was dark. Sparse scans now check the opposite side for evidence of a matching opening. This can still miss openings visible from only one angle.
+
+The eight-photo practice camera produced 62,552 triangles. Four manually selected stills from the camera video produced 67,280. Blender opened all three exports with no non-manifold edges. At 0, 3, 6, 9 and 12 seconds the model rotated in quarter turns and returned to its starting orientation. A four-photo guide exported and reopened in Chrome reproduced the same GLB byte for byte.
+
+The photo tests cover missing or duplicate views, mixed crops, rearranging and replacing photos, playback, pausing, reduced motion and recovery using stills from a playable video. Four silhouettes leave more of the shape unconstrained than a full orbit. A high overlap on those four views says little about the geometry between them. The video benchmark below applies only to the full 24-view input.
+
 ## 3D object scans
 
 The [practice camera](https://porspective.github.io/unbuild/#spin) starts with a rendered 72-frame video. In Chrome it produced a 59,128-triangle colored mesh from 24 frames. It contains no source mesh or camera-specific reconstruction rules. Turn off the colors with **Shape**. Download the GLB and run `node check-spin.mjs Object-scan.glb` with FFmpeg on PATH. The script projects the exported triangles back onto the other 48 views. The practice camera averaged 98.0% silhouette intersection over union in this check.

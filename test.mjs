@@ -321,3 +321,70 @@ test("guide import preserves scan controls, rejects foreign image URLs and inval
   objectScan.frames[0] = "https://example.org/bad.jpg";
   assert.throws(() => parse(pack()));
 });
+
+test("four sides, optional diagonals and mixed crops produce animated 3D exports", async () => {
+  const sides = orbitFrames.filter((_, i) => i % 6 === 0);
+  const diagonal = orbitFrames.filter((_, i) => i % 3 === 0);
+  const rectangular = sides.map(({ w, h, data }, i) => {
+    const pad = 10 * i,
+      buf = Buffer.alloc(4 * w * (h + pad));
+    for (let j = 0; j < buf.length; j += 4) buf.set(data.subarray(0, 4), j);
+    buf.set(data, pad * w * 4);
+    return picture(buf, w, h + pad);
+  });
+  for (const input of [sides, diagonal, rectangular]) {
+    const result = buildScan(input, { direction: "forward" });
+    assert.equal(result.used, input.length);
+    assert.ok(result.overlap > 0.8);
+    const bytes = Buffer.from(await spinGLB(result.mesh, {}).arrayBuffer());
+    const length = bytes.readUInt32LE(12);
+    const doc = JSON.parse(bytes.subarray(20, 20 + length));
+    const anim = doc.animations[0],
+      track = anim.samplers[0];
+    assert.deepEqual(anim.channels[0].target, { node: 0, path: "rotation" });
+    const read = (i) => {
+      const accessor = doc.accessors[i];
+      const view = doc.bufferViews[accessor.bufferView];
+      return new Float32Array(
+        bytes.buffer,
+        bytes.byteOffset + 28 + length + view.byteOffset,
+        view.byteLength / 4,
+      );
+    };
+    assert.deepEqual([...read(track.input)], [0, 3, 6, 9, 12]);
+    const keys = read(track.output);
+    for (let i = 0; i < 5; i++)
+      assert.ok(
+        Math.abs(Math.hypot(...keys.slice(i * 4, i * 4 + 4)) - 1) < 1e-6,
+      );
+    assert.ok(Math.abs(keys[9] + 1) < 1e-6 && Math.abs(keys[19] + 1) < 1e-6);
+  }
+});
+test("sparse captures reject duplicate and incomplete views", () => {
+  assert.throws(() => prepare(Array(4).fill(orbitFrames[0])), /same/);
+  assert.throws(() => prepare(orbitFrames.slice(0, 3)), /four sides/);
+  const blank = picture(Buffer.alloc(160 * 160 * 4), 160, 160);
+  assert.throws(
+    () => prepare([orbitFrames[0], blank, orbitFrames[12], orbitFrames[18]]),
+    /photo 2/,
+  );
+});
+test("a dark mark on one face does not cut through the entire object", () => {
+  const block = (dark) => {
+    const data = Buffer.alloc(100 * 100 * 4);
+    for (let y = 14; y < 86; y++)
+      for (let x = 12; x < 88; x++) {
+        if (dark && x > 40 && x < 60 && y > 40 && y < 60) continue;
+        data.set([205, 124, 80, 255], (y * 100 + x) * 4);
+      }
+    return picture(data, 100, 100);
+  };
+  const set = [block(true), block(false), block(false), block(false)];
+  set[3].data.forEach((v, i) => {
+    if (v && i % 4 === 0) set[3].data[i] = 92;
+  });
+  const { views } = prepare(set);
+  assert.equal(views[0].mask[120 * 240 + 120], 1);
+  set[2] = block(true);
+  assert.equal(prepare(set).views[0].mask[120 * 240 + 120], 0);
+});

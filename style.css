@@ -1765,3 +1765,172 @@ dialog.spinDialog {
   background: var(--lite);
   white-space: normal;
 }
+#spinMain,
+#anglePanel {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+#body #spinPlay {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  background: var(--ink);
+  color: white;
+  min-height: 39px;
+  font-size: 13px;
+  min-width: 80px;
+}
+#body #spinPlay:disabled {
+  visibility: hidden;
+}
+.angleIntro,
+.angleBottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.angleIntro > div:first-child {
+  flex: 1 1 300px;
+}
+.angleIntro b {
+  font-size: 20px;
+  letter-spacing: -0.04em;
+}
+.angleIntro .seg {
+  flex: none;
+}
+#angleSlots {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+#body #angleSlots button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  overflow: hidden;
+  white-space: normal;
+  border: 1px solid var(--rule);
+  background: var(--bg);
+  padding: 0;
+}
+#body #angleSlots button[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+#angleSlots span {
+  background: white;
+  line-height: 34px;
+  font-size: 14px;
+}
+#angleSlots img,
+#angleSlots strong {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: clamp(96px, 19dvh, 200px);
+  object-fit: contain;
+}
+#angleSlots strong img {
+  filter: grayscale(1);
+  opacity: 0.23;
+  mix-blend-mode: multiply;
+}
+#angleSlots button:hover strong img {
+  opacity: 0.4;
+}
+#angleSlots strong i {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: white;
+  color: var(--ink);
+  font: 500 23px Archivo;
+  box-shadow: 0 1px 6px #13161320;
+}
+#angleMove {
+  justify-content: center;
+}
+#angleHelp {
+  color: var(--ink);
+}
+#body #anglePlayer video {
+  margin: 0 auto 6px;
+  max-height: 29dvh;
+}
+.angleBottom {
+  border-top: 1px solid var(--rule);
+  padding-top: 12px;
+}
+#angleFilm small {
+  color: var(--soft);
+}
+@media (max-width: 730px) {
+  #spinMain,
+  #anglePanel {
+    gap: 10px;
+  }
+  #angleSlots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #angleSlots img,
+  #angleSlots strong {
+    height: clamp(80px, 13dvh, 124px);
+  }
+  #angleSlots span {
+    font-size: 13px;
+    line-height: 30px;
+  }
+  #angleSlots strong i {
+    width: 26px;
+    height: 26px;
+    font-size: 19px;
+  }
+  #body #angleMove {
+    gap: 0;
+  }
+  #body #angleMove button {
+    font-size: 12px;
+    padding: 0 6px;
+  }
+  .angleBottom {
+    gap: 8px;
+  }
+  .angleBottom .tools {
+    width: 100%;
+    justify-content: space-between;
+  }
+  #spinTop button,
+  .spinTop button {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  #body #spinPlay {
+    bottom: 6px;
+    left: 6px;
+  }
+  #body .spinSide:has(#spinEdit:not([hidden])) #spinSource {
+    grid-row: 1/6;
+  }
+}
+
+@media (max-width: 460px) {
+  #body .angleBottom .tools {
+    gap: 3px;
+  }
+  #body .angleBottom button {
+    padding: 0 8px;
+    font-size: 13px;
+  }
+  #body .angleBottom button svg {
+    width: 15px;
+  }
+}

@@ -25,7 +25,7 @@ import { clamp, sample, similar, compare, apply } from "./vision.js";
 for (const i of document.querySelectorAll("[data-i]"))
   i.innerHTML = icon(i.dataset.i);
 const cam = liveCamera(),
-  input = capture(open, () => startSpin(false)),
+  input = capture(open, () => startSpin(false, true)),
   c = $("surface"),
   g = c.getContext("2d");
 let p,
@@ -551,7 +551,7 @@ action("rename", () => {
     refresh();
   });
 });
-function startSpin(current) {
+function startSpin(current, showPhotos = false) {
   stopLive();
   const guide = current ? p : null;
   spinStudio(
@@ -571,6 +571,7 @@ function startSpin(current) {
         true,
       ).welcome();
     },
+    showPhotos,
   );
 }
 action("scanReference", () => startSpin(true));
@@ -846,6 +847,7 @@ async function start() {
   } else open(old || demo());
   if (location.hash === "#upload") input.welcome();
   if (location.hash === "#spin") startSpin(false);
+  if (location.hash === "#photos") startSpin(false, true);
 }
 start();
 

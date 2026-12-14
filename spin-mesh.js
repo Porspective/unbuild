@@ -2,24 +2,42 @@
 // shown in the viewer, including its inferred back and underside.
 export function spinGLB({ pos, normal, rgb, indices }, info) {
   const color = Float32Array.from(rgb, (x) => Math.pow(x / 255, 2.2));
-  const buffers = [pos, normal, color, indices];
+  // Quarter-turn keys avoid interpolating the long way around the Y axis.
+  const times = new Float32Array([0, 3, 6, 9, 12]);
+  const turns = new Float32Array(20);
+  for (let i = 0; i < 5; i++) {
+    turns[i * 4 + 1] = -Math.sin((i * Math.PI) / 4);
+    turns[i * 4 + 3] = Math.cos((i * Math.PI) / 4);
+  }
+  const buffers = [pos, normal, color, indices, times, turns];
   let offset = 0;
   const bufferViews = buffers.map((b, i) => {
     const view = {
       buffer: 0,
       byteOffset: offset,
       byteLength: b.byteLength,
-      target: i === 3 ? 34963 : 34962,
+      target: i >= 4 ? undefined : i === 3 ? 34963 : 34962,
     };
     offset += b.byteLength;
     return view;
   });
-  const accessors = buffers.map((b, i) => ({
+  const accessors = buffers.slice(0, 4).map((b, i) => ({
     bufferView: i,
     componentType: i === 3 ? 5125 : 5126,
     count: i === 3 ? b.length : b.length / 3,
     type: i === 3 ? "SCALAR" : "VEC3",
   }));
+  accessors.push(
+    {
+      bufferView: 4,
+      componentType: 5126,
+      count: 5,
+      type: "SCALAR",
+      min: [0],
+      max: [12],
+    },
+    { bufferView: 5, componentType: 5126, count: 5, type: "VEC4" },
+  );
   const min = [Infinity, Infinity, Infinity],
     max = [-Infinity, -Infinity, -Infinity];
   pos.forEach((x, i) => {
@@ -31,6 +49,13 @@ export function spinGLB({ pos, normal, rgb, indices }, info) {
     asset: { version: "2.0", generator: "Some Disassembly Required" },
     scene: 0,
     scenes: [{ nodes: [0] }],
+    animations: [
+      {
+        name: "Turntable",
+        channels: [{ sampler: 0, target: { node: 0, path: "rotation" } }],
+        samplers: [{ input: 4, output: 5, interpolation: "LINEAR" }],
+      },
+    ],
     nodes: [
       {
         mesh: 0,
@@ -79,7 +104,7 @@ export function spinGLB({ pos, normal, rgb, indices }, info) {
 
 // Orthographic software rasterizer with interpolated colors and a z buffer.
 // Keeps previews available on phones and machines without WebGL.
-export function viewer(canvas) {
+export function viewer(canvas, onMotion = () => {}) {
   let yaw = -0.55,
     tilt = 0.34,
     factor = 1,
@@ -88,14 +113,18 @@ export function viewer(canvas) {
     transformed,
     clay = false,
     drag,
-    raf;
+    raf,
+    loop,
+    playing = false,
+    previous = 0;
   const g = canvas.getContext("2d");
   function draw() {
     if (!mesh || !canvas.clientWidth) return;
     const { pos, normal, rgb, indices } = mesh;
     const scale = Math.min(
       devicePixelRatio || 1,
-      (drag ? 470 : 980) / Math.max(canvas.clientWidth, canvas.clientHeight),
+      (drag ? 470 : playing ? 720 : 980) /
+        Math.max(canvas.clientWidth, canvas.clientHeight),
     );
     const W = (canvas.width = Math.round(canvas.clientWidth * scale)),
       H = (canvas.height = Math.round(canvas.clientHeight * scale));
@@ -164,9 +193,30 @@ export function viewer(canvas) {
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(draw);
   }
+  function animate(now) {
+    if (!playing) return;
+    if (!previous) previous = now;
+    if (!document.hidden && now - previous >= 32) {
+      yaw =
+        (yaw + (Math.min(now - previous, 120) * Math.PI) / 6000) %
+        (Math.PI * 2);
+      previous = now;
+      draw();
+    }
+    loop = requestAnimationFrame(animate);
+  }
+  function play(value) {
+    playing = Boolean(value && mesh);
+    cancelAnimationFrame(loop);
+    previous = 0;
+    if (playing) loop = requestAnimationFrame(animate);
+    else schedule();
+    onMotion(playing);
+  }
   const resize = new ResizeObserver(schedule);
   resize.observe(canvas);
   canvas.onpointerdown = (e) => {
+    play(false);
     canvas.setPointerCapture(e.pointerId);
     drag = { x: e.clientX, y: e.clientY, yaw, tilt };
   };
@@ -187,11 +237,13 @@ export function viewer(canvas) {
   canvas.onkeydown = (e) => {
     if (!e.key.startsWith("Arrow")) return;
     e.preventDefault();
+    play(false);
     yaw += (e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0) * 0.15;
     tilt += (e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0) * 0.15;
     schedule();
   };
   return {
+    play,
     load(value) {
       mesh = value;
       transformed = new Float32Array(mesh.pos.length * 2);
@@ -218,11 +270,14 @@ export function viewer(canvas) {
       schedule();
     },
     angle(y, t) {
+      play(false);
       yaw = y;
       tilt = t;
       schedule();
     },
     close() {
+      playing = false;
+      cancelAnimationFrame(loop);
       resize.disconnect();
       cancelAnimationFrame(raf);
       mesh = null;

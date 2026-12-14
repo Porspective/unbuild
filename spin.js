@@ -1,3 +1,4 @@
+import { picker, pickerHTML } from "./angle-picker.js";
 import {
   $,
   show,
@@ -16,7 +17,7 @@ import { sample } from "./vision.js";
 import { segment, buildScan } from "./hull.js";
 import { viewer, spinGLB } from "./spin-mesh.js";
 
-export function spinStudio(guide, attach, start) {
+export function spinStudio(guide, attach, start, showPhotos = false) {
   let display,
     worker,
     images = [],
@@ -31,15 +32,18 @@ export function spinStudio(guide, attach, start) {
   const valid = show(
     "3D object scan",
     `
+   ${pickerHTML}
+   <div id="spinMain">
    <div class="spinTop">
     <div><b id="spinName">Camera · practice video</b><div class="spinNote" id="spinStatus" role="status">Opening the sample…</div></div>
-    <div class="tools"><button id="spinExample">Example</button><button class="primary" id="spinAdd">${icon("plus")} Choose video</button></div>
+    <div class="tools"><button id="spinExample">Example</button><button class="outline" id="spinAdd">Video</button><button class="primary" id="spinPhotos">${icon("plus")} Photos</button></div>
     <input type="file" hidden id="spinFile" accept="video/*,.mov,.mp4,.webm,.m4v">
    </div>
    <div class="spinSplit">
     <div class="spinBoard">
       <canvas id="spinMesh" tabindex="0" aria-label="Rotate your scan by dragging or using the arrow keys"></canvas>
       <div class="seg" id="spinModes"><button id="painted" aria-pressed="true">Color</button><button id="plain" aria-pressed="false">Shape</button></div>
+      <button id="spinPlay" aria-pressed="false">▶ Play</button>
       <div id="spinZoom"><button id="spinLess" aria-label="Zoom out">−</button><button id="spinReset">Reset</button><button id="spinMore" aria-label="Zoom in">+</button></div>
       <div id="spinMessage" hidden></div>
     </div>
@@ -48,10 +52,12 @@ export function spinStudio(guide, attach, start) {
       <canvas id="spinSource" aria-label="Source frame with outline"></canvas>
       <input id="spinFrame" type="range" min="0" max="23" value="0" aria-label="Compare the scan with another angle">
       <div id="spinScore"></div>
+      <button id="spinEdit" hidden>Edit photos</button>
       <button class="outline" id="spinDownload">${icon("save")} Export GLB</button>
     </div>
    </div>
    <div id="spinError" role="alert" hidden></div>
+   <button class="outline" id="spinStills" hidden>Pick four frames from this video</button>
    <details id="spinAdjust"><summary>Adjust the scan</summary>
      <div class="spinSettings">
        <label>Outline threshold<input id="spinThreshold" type="range" min="10" max="110" value="36"></label>
@@ -64,10 +70,11 @@ export function spinStudio(guide, attach, start) {
      </div>
    </details>
    <div class="spinFoot">
-    <div><b>Film one slow, even turn.</b><p class="spinNote">Keep the whole object centered against a plain, contrasting background. Walk around it at one height or rotate it on a stand. Leave your hands out of view.</p>
+    <div><b>Start with four photos.</b><p class="spinNote">Take the front, right, back and left from the same height. Add diagonal shots for smoother corners. For video, film one steady turn against a plain background.</p>
     <p class="spinNote">The scan estimates the outer shape. Hidden surfaces and recesses can be wrong. Scale is relative.</p></div>
     <div id="spinNext"><button class="primary" id="spinLink">${guide ? (guide.objectScan ? "Replace saved scan" : "Save to guide") : "Start a teardown"} ${icon("next")}</button>
     <small>${guide ? "For " + escape(guide.title) : "Keep this scan with the steps."}</small></div>
+   </div>
    </div>
  `,
     true,
@@ -82,7 +89,86 @@ export function spinStudio(guide, attach, start) {
   $("modal").classList.add("spinDialog");
   const video = $("spinVideo"),
     slider = $("spinFrame");
-  display = viewer($("spinMesh"));
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let playing = false,
+    resume = false;
+  display = viewer($("spinMesh"), (on) => {
+    playing = on;
+    press($("spinPlay"), on);
+    text("spinPlay", on ? "Ⅱ Pause" : "▶ Play");
+  });
+  action("spinPlay", () => display.play(!playing));
+  reduced.addEventListener(
+    "change",
+    () => {
+      if (valid() && reduced.matches) display.play(false);
+    },
+    { signal },
+  );
+  const edit = picker({
+    valid,
+    video,
+    showEditor(open) {
+      if (open) {
+        resume = playing;
+        display.play(false);
+      }
+      $("spinMain").hidden = open;
+      text("dialogTitle", open ? "Build from photos" : "3D object scan");
+      $("modal").scrollTop = 0;
+      if (!open && ready && resume) display.play(true);
+      if (!open && !images.length && !videoURL && isDemo) {
+        queueMicrotask(() => {
+          if (valid() && !images.length && isDemo && !$("spinPhotos").disabled)
+            examplePhotos();
+        });
+      }
+    },
+    submit: photos,
+  });
+  action("spinPhotos", () => edit());
+  action("spinEdit", () => edit(frames, isDemo));
+  action("spinStills", () => edit([], false, true));
+  async function photos(list, demo) {
+    releaseVideo();
+    isDemo = demo;
+    frames = [];
+    images = [];
+    mesh = result = null;
+    text(
+      "spinName",
+      (demo ? "Practice camera · " : "") + list.length + " photos",
+    );
+    $("spinThreshold").value = 36;
+    $("spinDirection").value = "forward";
+    $("spinAngle").value = "auto";
+    $("spinTrim").hidden = true;
+    state(true, "Reading photos…");
+    try {
+      await decode(list);
+    } catch (e) {
+      fail(e);
+    }
+  }
+  async function examplePhotos() {
+    state(true, "Opening the practice camera…");
+    try {
+      const list = await Promise.all(
+        Array.from({ length: 8 }, async (_, i) =>
+          snap(
+            await load(
+              globalThis.angleImages?.[i] ||
+                "assets/angles/" + (i + 1) + ".jpg",
+            ),
+            240,
+          ),
+        ),
+      );
+      if (valid()) await photos(list, true);
+    } catch (e) {
+      if (valid()) fail(e);
+    }
+  }
   function releaseVideo() {
     video.pause();
     video.removeAttribute("src");
@@ -97,6 +183,12 @@ export function spinStudio(guide, attach, start) {
   });
   function state(busy, msg) {
     ready = !!mesh && !busy;
+    if (!ready) display.play(false);
+    $("spinEdit").hidden = busy || ![4, 8].includes(frames.length);
+    $("spinStills").hidden =
+      busy || !videoURL || isDemo || $("spinTrim").hidden;
+    $("spinPlay").disabled = !ready;
+    $("spinPhotos").disabled = busy;
     text("spinStatus", msg);
     for (const id of [
       "spinDownload",
@@ -124,9 +216,16 @@ export function spinStudio(guide, attach, start) {
     mesh = result = null;
     text("spinScore", "");
     state(false, "Scan needs attention");
-    text("spinError", e.message);
+    text(
+      "spinError",
+      e.message +
+        (!isDemo && !$("spinTrim").hidden
+          ? " You can pick the four sides from the video below."
+          : ""),
+    );
     $("spinError").hidden = false;
-    $("spinAdjust").open = true;
+    $("spinAdjust").open = !!images.length || !$("spinTrim").hidden;
+    if (!images.length) text("spinMessage", "Try four photos instead");
   }
   function source(sync = false) {
     const i = +slider.value,
@@ -163,16 +262,24 @@ export function spinStudio(guide, attach, start) {
         worker = null;
         f(x);
       };
-      worker = new Worker("./scan-worker.js", { type: "module" });
+      // Some browsers can run the scanner but cannot load module workers.
+      const fallback = () => {
+        worker?.terminate();
+        worker = null;
+        if (valid())
+          resolve(Promise.resolve().then(() => buildScan(images, prefs)));
+      };
+      try {
+        worker = new Worker("./scan-worker.js", { type: "module" });
+      } catch {
+        return fallback();
+      }
       worker.onmessage = ({ data }) =>
         data.error ? finish(reject, Error(data.error)) : finish(resolve, data);
-      worker.onerror = () =>
-        finish(
-          reject,
-          Error(
-            "The scan worker couldn't start. Reload this page and try again.",
-          ),
-        );
+      worker.onerror = (event) => {
+        event.preventDefault();
+        fallback();
+      };
       worker.postMessage({ images, options: prefs });
     });
   }
@@ -201,6 +308,8 @@ export function spinStudio(guide, attach, start) {
           " triangles · Drag to rotate",
       );
       $("spinAdjust").open = false;
+      display.play(!reduced.matches);
+      if (frames.length === 4) text("spinScore", "Four sides · Rough shape");
       if (fit < 80) {
         text(
           "spinError",
@@ -285,7 +394,16 @@ export function spinStudio(guide, attach, start) {
       $("spinEnd").value = video.duration.toFixed(3);
       await readTurn();
     } catch (e) {
-      fail(e);
+      if (!valid()) return;
+      if (isDemo) await examplePhotos();
+      else
+        fail(
+          Error(
+            e.message.includes("decode")
+              ? "This browser couldn't play that video. Choose Photos or try an H.264 MP4."
+              : e.message,
+          ),
+        );
     }
   }
   slider.oninput = () => source(true);
@@ -324,7 +442,10 @@ export function spinStudio(guide, attach, start) {
   $("spinFile").onchange = (e) => {
     const file = e.target.files[0];
     e.target.value = "";
-    if (file) openClip(file);
+    if (file) {
+      if (!$("anglePanel").hidden) $("angleCancel").click();
+      openClip(file);
+    }
   };
   action("spinExample", () => openClip());
   action("spinLink", () => {
@@ -341,5 +462,9 @@ export function spinStudio(guide, attach, start) {
     $("spinAngle").value = saved.elevation;
     state(true, "Reading saved views…");
     decode(saved.frames).catch(fail);
+  } else if (showPhotos) {
+    isDemo = true;
+    state(false, "Add four photos to begin.");
+    edit();
   } else openClip();
 }

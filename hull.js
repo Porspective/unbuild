@@ -80,9 +80,129 @@ export function segment({ w, h, data }, threshold = 36) {
     bottom,
   };
 }
+// A patch the same color as the background might be a label, screen or
+// opening. In sparse captures, only keep an enclosed void if the opposing
+// view also shows it. Match within a small window for imperfect centering.
+function reconcileHoles(frames) {
+  const masks = frames.map((f) => f.mask.slice());
+  const n = frames.length,
+    size = frames[0].w;
+  const exterior = masks.map((mask) => {
+    const outside = new Uint8Array(mask.length);
+    const queue = [0];
+    outside[0] = 1;
+    for (let i = 0; i < queue.length; i++) {
+      for (const j of [
+        queue[i] - 1,
+        queue[i] + 1,
+        queue[i] - size,
+        queue[i] + size,
+      ]) {
+        if (j >= 0 && j < mask.length && !outside[j] && !mask[j]) {
+          outside[j] = 1;
+          queue.push(j);
+        }
+      }
+    }
+    return outside;
+  });
+  for (let i = 0; i < n; i++) {
+    const opposite = (i + n / 2) % n;
+    for (let j = 0; j < masks[i].length; j++) {
+      if (masks[i][j] || exterior[i][j]) continue;
+      const x = size - 1 - (j % size),
+        y = Math.floor(j / size);
+      let confirmed = false;
+      for (let dy = -6; dy <= 6 && !confirmed; dy += 2)
+        for (let dx = -6; dx <= 6; dx += 2) {
+          const q = (y + dy) * size + x + dx;
+          if (masks[opposite][q] === 0 && !exterior[opposite][q]) {
+            confirmed = true;
+            break;
+          }
+        }
+      if (!confirmed) frames[i].mask[j] = 1;
+    }
+  }
+}
+// Handheld stills do not share the same crop. Match the image height of
+// opposite views, then place each cutout on a common square canvas. Keep
+// the width/height ratio within each photo. Do not stretch the narrow side.
+function alignPhotos(frames) {
+  const size = 240,
+    half = frames.length / 2;
+  const measures = frames.map((f, i) => {
+    const width = f.right - f.left + 1,
+      height = f.bottom - f.top + 1;
+    if (f.area < 0.012 || f.area > 0.94 || Math.min(width, height) < 7)
+      throw Error(
+        "Check photo " +
+          (i + 1) +
+          ". I couldn't find a clear outline. Try a contrasting background or adjust the threshold.",
+      );
+    return {
+      height,
+      width,
+      x: (f.left + f.right + 1) / 2,
+      y: (f.top + f.bottom + 1) / 2,
+    };
+  });
+  const meanHeight = mid(measures.map((f) => f.height));
+  const scales = measures.map((m, i) => {
+    const opposite = measures[(i + half) % frames.length];
+    const pair = Math.sqrt(m.height * opposite.height);
+    // Preserve modest height differences due to a downward-looking camera.
+    return Math.max(0.86, Math.min(1.14, pair / meanHeight)) / m.height;
+  });
+  const fit =
+    (0.87 * size) /
+    Math.max(
+      ...measures.map((m, i) => scales[i] * Math.max(m.width, m.height)),
+    );
+  frames.forEach((f, i) => {
+    const m = measures[i],
+      ratio = fit * scales[i];
+    const data = new Uint8ClampedArray(size * size * 4),
+      mask = new Uint8Array(size * size);
+    let count = 0,
+      left = size,
+      right = 0,
+      top = size,
+      bottom = 0;
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++) {
+        const u = Math.floor(m.x + (x + 0.5 - size / 2) / ratio),
+          v = Math.floor(m.y + (y + 0.5 - size / 2) / ratio);
+        if (u < 0 || u >= f.w || v < 0 || v >= f.h) continue;
+        const a = v * f.w + u,
+          b = y * size + x;
+        for (let k = 0; k < 4; k++) data[4 * b + k] = f.data[4 * a + k];
+        if (!f.mask[a]) continue;
+        mask[b] = 1;
+        count++;
+        left = Math.min(left, x);
+        right = Math.max(right, x);
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y);
+      }
+    Object.assign(f, {
+      data,
+      mask,
+      w: size,
+      h: size,
+      left,
+      right,
+      top,
+      bottom,
+      area: count / (size * size),
+    });
+  });
+}
 export function prepare(images, { threshold = 36, reverse = false } = {}) {
-  if (images.length < 8 || images.length > 48)
-    throw Error("Use 8 to 48 evenly spaced views of one full turn.");
+  if (images.length !== 4 && (images.length < 8 || images.length > 48))
+    throw Error(
+      "Use four sides or 8 to 48 evenly spaced views of one full turn.",
+    );
   const frames = images.map((f, i) => {
     const a = ((reverse ? -1 : 1) * 2 * Math.PI * i) / images.length;
     return {
@@ -92,6 +212,11 @@ export function prepare(images, { threshold = 36, reverse = false } = {}) {
       index: i,
     };
   });
+  const few = images.length === 4 || images.length === 8;
+  if (few) {
+    alignPhotos(frames);
+    reconcileHoles(frames);
+  }
   const { w, h } = frames[0],
     scale = Math.max(w, h);
   if (frames.some((f) => f.w !== w || f.h !== h))
@@ -103,7 +228,7 @@ export function prepare(images, { threshold = 36, reverse = false } = {}) {
       f.right - f.left >= 7 &&
       f.bottom - f.top >= 7,
   );
-  if (views.length < Math.max(8, frames.length * 0.8))
+  if (views.length < (few ? frames.length : Math.max(8, frames.length * 0.8)))
     throw Error(
       "I couldn't separate the object from its background. Use a plain contrasting surface or adjust the outline.",
     );
@@ -121,7 +246,7 @@ export function prepare(images, { threshold = 36, reverse = false } = {}) {
   }
   if (change < 0.009)
     throw Error(
-      "These views look the same. Record one full turn with a visible change in angle.",
+      "These views look the same. Use different sides of the object.",
     );
   // Opposite silhouette midpoints cancel an off-axis protrusion.
   const cx = mid(views.map((f) => (f.left + f.right + 1) / 2));
@@ -228,12 +353,12 @@ export function reconstruct(scene, elevation = "auto", N = 104) {
   const solid = carve(scene, N, angle);
   if (solid.occupied.length < N ** 3 * 0.003)
     throw Error(
-      "Too little of the object lines up. Keep it centered and turn at a steady speed.",
+      "Too little of the object lines up. Check each outline and keep the camera at the same height.",
     );
   const overlap = agreement(scene, solid);
   if (overlap < 0.6)
     throw Error(
-      "The outlines disagree. Check the turn direction, angle and background. Leave hands out of the shot.",
+      "The outlines disagree. Check the order and background. Leave hands out of the shot.",
     );
   return { solid, overlap };
 }
