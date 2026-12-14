@@ -6,11 +6,11 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <title>Unbuild — Put it back together</title>
+    <title>Some Disassembly Required — Put it back together</title>
     <meta name="theme-color" content="#f4f4ee" />
     <meta
       name="description"
-      content="Record a teardown. Find what changed. Put the pieces back with a visual guide made from your own camera. Runs locally in the browser."
+      content="Scan a teardown video, build an exploded 3D model, and check where each piece goes back. Runs locally in the browser."
     />
     <link rel="icon" href="assets/mark.svg" />
     <link rel="stylesheet" href="style.css" />
@@ -20,7 +20,9 @@
     <header>
       <div class="shell bar">
         <div class="logo">
-          <img src="assets/mark.svg" width="38" height="38" alt="" />unbuild
+          <img src="assets/mark.svg" width="38" height="38" alt="" /><span
+            >Some Disassembly<br />Required</span
+          >
         </div>
         <div class="tools">
           <button id="projects" aria-label="Projects">
@@ -54,7 +56,16 @@
             <button id="log"><i data-i="layers"></i>Teardown</button
             ><button id="build"><i data-i="back"></i>Reassemble</button>
           </div>
-          <button id="share" aria-label="Export" class="outline">
+          <button id="model" class="outline" aria-label="Open 3D model">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+            >
+              <path d="M12 2 2 7v10l10 5 10-5V7zM2 7l10 5 10-5M12 12v10" /></svg
+            >3D</button
+          ><button id="share" aria-label="Export" class="outline">
             <i data-i="export"></i><span>Export</span>
           </button>
         </div>
@@ -152,6 +163,7 @@
         ><button id="mat"><i data-i="grid"></i>Print parts mat</button
         ><span class="credit">Built by Porter Robertson</span>
       </footer>
+      <p class="minihelp" id="footnote" hidden></p>
     </main>
     <dialog id="modal">
       <div class="modalTitle line">

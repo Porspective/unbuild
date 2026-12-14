@@ -1181,3 +1181,316 @@ textarea {
     display: none;
   }
 }
+.logo {
+  font-size: 19px;
+  line-height: 0.97;
+  letter-spacing: -0.9px;
+}
+#model {
+  background: #1d2926;
+  color: white;
+  min-height: 44px;
+}
+#model:hover {
+  background: #30433b;
+}
+#footnote {
+  margin: 0 0 20px;
+  overflow-wrap: anywhere;
+}
+dialog.modelDialog {
+  width: min(96vw, 1240px);
+  max-height: 96dvh;
+}
+.modelDialog #body {
+  padding: 16px 20px;
+  gap: 12px;
+  position: relative;
+}
+.studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 285px;
+  gap: 19px;
+}
+.viewport {
+  position: relative;
+  min-width: 0;
+  height: clamp(385px, 61dvh, 680px);
+  background: radial-gradient(ellipse at 50% 36%, #344448, #131b22);
+  overflow: hidden;
+  border-radius: 12px;
+}
+.viewport:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(#ffffff21 0.9px, transparent 1px);
+  background-size: 18px 18px;
+}
+#body #orbit,
+#body #film {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  touch-action: none;
+  background: transparent;
+  cursor: grab;
+}
+#body #orbit:active {
+  cursor: grabbing;
+}
+#body #film {
+  background: #111;
+  object-fit: contain;
+  cursor: auto;
+  padding-top: 54px;
+}
+#viewTools,
+#modelTools,
+#guideLabel {
+  position: absolute;
+  display: flex;
+  gap: 2px;
+  background: #101719de;
+  color: white;
+  border: 1px solid #ffffff32;
+  border-radius: 10px;
+  padding: 4px;
+}
+#viewTools {
+  left: 12px;
+  top: 12px;
+}
+#modelTools {
+  bottom: 12px;
+  right: 12px;
+}
+#body .viewport button {
+  min-height: 31px;
+  font-size: 13px;
+  color: white;
+  padding: 0 11px;
+}
+#body .viewport button[aria-pressed="true"] {
+  background: #fff;
+  color: #17201e;
+}
+#body .viewport button:hover:not([aria-pressed="true"]) {
+  background: #ffffff20;
+}
+#guideLabel {
+  bottom: 12px;
+  left: 12px;
+  padding: 9px 12px;
+  display: block;
+  font: 600 12px/1.3 var(--mono);
+  max-width: calc(100% - 160px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#film:not([hidden]) ~ #guideLabel {
+  display: none;
+}
+.parts {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 14px;
+}
+.parts strong {
+  font-size: 22px;
+  letter-spacing: -0.04em;
+}
+#pickPart {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  overflow: auto;
+  max-height: 30dvh;
+}
+#pickPart button {
+  justify-content: flex-start;
+  gap: 14px;
+}
+#pickPart span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#pickPart button[aria-pressed="true"] {
+  background: #ffede6;
+  color: #982d0a;
+}
+#pickPart b {
+  font: 600 12px var(--mono);
+  background: #e9ece9;
+  color: var(--ink);
+  padding: 6px;
+  border-radius: 6px;
+}
+#pickPart button[aria-pressed="true"] b {
+  background: var(--accent);
+}
+#description {
+  max-height: 12dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.parts .tools {
+  margin-top: auto;
+}
+.parts .tools button {
+  flex: 1;
+  padding: 0 10px;
+}
+.modelbar label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(46%, 390px);
+}
+#body .shapeEdit {
+  display: grid;
+  gap: 12px;
+  background: white;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 20px;
+  overflow: auto;
+}
+#body #shape {
+  touch-action: none;
+  max-height: 48dvh;
+}
+@media (max-width: 850px) {
+  .studio {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .viewport {
+    height: clamp(295px, 43dvh, 475px);
+  }
+  .parts {
+    gap: 8px;
+  }
+  .parts strong {
+    font-size: 18px;
+  }
+  #pickPart {
+    display: flex;
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  #pickPart button {
+    gap: 5px;
+    flex: none;
+    max-width: 200px;
+  }
+  #description {
+    font-size: 14px;
+  }
+  .modelDialog #body {
+    padding: 11px;
+  }
+  .modelDialog .modalTitle h2 {
+    font-size: 18px;
+  }
+  #body .viewport button {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+  .logo {
+    font-size: 16px;
+  }
+  .intro .tools {
+    gap: 5px;
+  }
+  #model {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 540px) {
+  .logo {
+    font-size: 14px;
+    letter-spacing: -0.55px;
+  }
+  .logo img {
+    width: 26px;
+    height: 26px;
+  }
+  #new {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+  #body .viewport button {
+    font-size: 11px;
+    padding: 0 7px;
+  }
+  #guideLabel {
+    font-size: 10px;
+    max-width: calc(100% - 132px);
+  }
+  #viewTools {
+    left: 7px;
+    top: 7px;
+  }
+  .modelbar label {
+    display: block;
+  }
+  .parts .tools button {
+    min-height: 37px !important;
+  }
+  #model svg {
+    display: none;
+  }
+  .intro .seg button {
+    padding: 0 5px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 380px) {
+  #new {
+    font-size: 0;
+    gap: 0;
+    width: 32px;
+  }
+  .logo {
+    font-size: 15px;
+  }
+  .intro .seg svg {
+    display: none;
+  }
+  #share {
+    width: 34px;
+  }
+}
+.modelDialog a {
+  color: #166047;
+}
+.modelDialog #dialogTitle {
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+}
+#model:hover {
+  color: white;
+}
+@media (max-width: 420px) {
+  .intro .tools {
+    gap: 4px;
+  }
+  #model {
+    padding-inline: 8px;
+  }
+  #body .modelbar button {
+    font-size: 13px;
+    padding-inline: 9px;
+  }
+  .modalTitle h2 {
+    line-height: 1.15;
+  }
+}

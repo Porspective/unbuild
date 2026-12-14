@@ -1,3 +1,5 @@
+import { model } from "./model.js";
+import { pavilion, isExample } from "./pavilion.js";
 import {
   $,
   action,
@@ -63,7 +65,9 @@ function persist() {
       }
     });
 }
-function open(project) {
+let activeFilm;
+function open(project, movie) {
+  activeFilm = movie;
   p = project;
   pins = true;
   persist();
@@ -176,10 +180,16 @@ async function refresh(mode = "goal") {
   view(mode);
   press($("pins"), pins);
   text("title", p.title);
+  $("footnote").hidden = !p.credit;
+  text("footnote", p.credit || "");
   $("title").title = p.title;
   text(
     "status",
-    (p.id === "demo" ? "Demo project" : "Local project") +
+    (p.id === "demo"
+      ? "Demo project"
+      : isExample(p)
+        ? "Real teardown · LaptopMedia"
+        : "Local project") +
       " · " +
       n +
       " " +
@@ -539,6 +549,21 @@ action("rename", () => {
     refresh();
   });
 });
+action("model", () => {
+  if (!p) return;
+  stopLive();
+  model(
+    p,
+    persist,
+    (i) => {
+      p.phase = "build";
+      p.step = i;
+      persist();
+      refresh();
+    },
+    activeFilm,
+  );
+});
 action("new", () => {
   stopLive();
   input.welcome();
@@ -555,8 +580,19 @@ async function library() {
   stopLive();
   const valid = show(
     "Projects",
-    '<div id="library"></div><div class="row"><button class="outline" id="import">Open .unbuild</button><input type="file" hidden id="file" accept=".unbuild"><button id="fresh">Fresh demo</button></div><p class="minihelp">Projects live in this browser. Export a guide to keep it elsewhere. A fresh demo resets the example only.</p>',
+    '<button class="choice" id="hpGuide">Open the HP Pavilion 3D guide</button><div id="library"></div><div class="row"><button class="outline" id="import">Open .unbuild</button><input type="file" hidden id="file" accept=".unbuild"><button id="fresh">Fresh demo</button></div><p class="minihelp">Projects live in this browser. Export a guide to keep it elsewhere. A fresh demo resets the example only.</p>',
   );
+  action("hpGuide", async () => {
+    try {
+      const example =
+        (await getProject("pavilion").catch(() => null)) || (await pavilion());
+      close();
+      open(example);
+      $("model").click();
+    } catch {
+      warn("Could not load the film. Try again.");
+    }
+  });
   action("import", () => $("file").click());
   $("file").onchange = (e) => input.restore(e.target.files[0]);
   action("fresh", () => {
@@ -619,8 +655,8 @@ action("projects", library);
 action("help", () => {
   stopLive();
   show(
-    "How Unbuild works",
-    '<h3>1. Record each removal</h3><p>Keep the whole object in view from a fixed angle. Start with it assembled. Move your hands out of frame for two seconds after each change. Place pieces in the tray, outside the shot.</p><h3>2. Check the guide</h3><p>Use New teardown to scan a video, take pictures or load photos. Check the stills in order. Compare changes, edit the pins, name each part and confirm how many pieces went into each slot.</p><h3>3. Put it back</h3><p>Reassemble reverses the order. Drag Compare to see both states. Live blends your camera with the target. Match the angle and distance until the pins appear. Green suggests a visual match. Orange means check by eye.</p><p class="minihelp">Use the arrows to navigate. Only you can confirm a return. Lighting, hands and camera movement can confuse matching. The guide cannot confirm tightness, hidden connections or safe operation.</p><button id="start" class="primary">New teardown</button>',
+    "How it works",
+    '<h3>1. Record each removal</h3><p>Keep the whole object in view from a fixed angle. Start with it assembled. Move your hands out of frame for two seconds after each change. Place pieces in the tray, outside the shot.</p><h3>2. Check the guide</h3><p>Use New teardown to scan a video, take pictures or load photos. Check the stills in order. Compare changes, edit the pins, name each part and confirm how many pieces went into each slot.</p><h3>3. Build the model</h3><p>Open 3D and choose a part. Drag to rotate, use Adjust shape to refine an outline, or choose Film to revisit an uploaded video before leaving this project. Thickness is approximate. Export GLB saves a textured model at relative scale.</p><h3>4. Put it back</h3><p>Reassemble reverses the order. Drag Compare to see both states. Live blends your camera with the target. Match the angle and distance until the pins appear. Green suggests a visual match. Orange means check by eye.</p><p class="minihelp">Use the arrows to navigate. Only you can confirm a return. Lighting, hands and camera movement can confuse matching. The guide cannot confirm tightness, hidden connections or safe operation.</p><button id="start" class="primary">New teardown</button>',
   );
   action("start", input.welcome);
 });
@@ -629,9 +665,10 @@ async function printGuide(mat) {
   const root = $("paper"),
     project = p;
   root.innerHTML =
+    (p.credit ? "<p>" + escape(p.credit) + "</p>" : "") +
     "<h1>" +
     escape(project.title) +
-    "</h1><p>Unbuild / " +
+    "</h1><p>Some Disassembly Required / " +
     (mat ? "Parts mat" : "Reassembly guide · check counts and fit by hand") +
     "</p>";
   if (mat) {
@@ -749,7 +786,26 @@ async function start() {
     const id = localStorage.getItem("last-unbuild");
     if (id) old = await getProject(id);
   } catch {}
-  if (location.hash === "#missing-screw") {
+  if (
+    location.hash === "#3d" ||
+    location.hash === "#scan" ||
+    location.hash === "#pavilion" ||
+    (!old && location.hash !== "#missing-screw")
+  ) {
+    try {
+      const sample =
+        (await getProject("pavilion").catch(() => null)) || (await pavilion());
+      open(sample);
+      if (location.hash === "#3d") $("model").click();
+      if (location.hash === "#scan") {
+        input.welcome();
+        $("realExample").click();
+      }
+    } catch {
+      open(demo());
+      toast("Could not load the laptop. Using the controller example.");
+    }
+  } else if (location.hash === "#missing-screw") {
     const example = demo();
     example.step = 1;
     p = example;

@@ -1,4 +1,12 @@
-import { sample, settled, changes, motion, clamp } from "./vision.js";
+import { credit } from "./pavilion.js";
+import {
+  sample,
+  settled,
+  majorFrames,
+  changes,
+  motion,
+  clamp,
+} from "./vision.js";
 import {
   $,
   icon,
@@ -59,6 +67,8 @@ const choice = (id, i, a, b) =>
   b +
   "</small></span></button>";
 export function capture(open) {
+  let localMovie,
+    fromHP = false;
   let isCurrent,
     results,
     source,
@@ -82,7 +92,8 @@ export function capture(open) {
       source.load();
     }
     if (url) URL.revokeObjectURL(url);
-    url = source = null;
+    url = source = localMovie = null;
+    fromHP = false;
     results = [];
     busy = false;
     auto = false;
@@ -117,6 +128,9 @@ export function capture(open) {
           "Use photos",
           "Choose at least two photos in removal order.",
         ) +
+        '<button class="choice" id="realExample"><img src="' +
+        (globalThis.hpPhotos?.[1] || "assets/pavilion/pav1.jpg") +
+        '" width="60" height="40" style="border-radius:5px" alt=""><span><b>Scan a real laptop</b><small>2 min 34 s · LaptopMedia · 8.2 MB. Run a fresh scan without the reviewed labels.</small></span></button>' +
         '<button class="choice" id="useExample"><img src="' +
         (globalThis.demoImages?.[0] || "assets/k0.jpg") +
         '" width="60" height="40" style="border-radius:5px" alt=""><span><b>Try the sample video</b><small>Scan a 12-second render of the K–12 teardown.</small></span></button>' +
@@ -125,6 +139,24 @@ export function capture(open) {
       cleanup,
     );
     const valid = isCurrent;
+    action("realExample", async () => {
+      const el = $("realExample");
+      el.disabled = true;
+      el.querySelector("small").textContent = "Opening the laptop footage…";
+      try {
+        const res = await fetch(
+          globalThis.hpClip || "assets/pavilion/scan.mp4",
+        );
+        if (!res.ok) throw Error();
+        const clip = await res.blob();
+        if (valid()) setup("video", [clip], "hp");
+      } catch {
+        if (valid()) {
+          warn("Could not open the sample. Choose another file.");
+          el.disabled = false;
+        }
+      }
+    });
     action("useExample", async () => {
       $("useExample").disabled = true;
       try {
@@ -288,7 +320,9 @@ export function capture(open) {
         times.push(t);
         $("loadProgress").value = (0.78 * i) / count;
       }
-      const good = settled(samples);
+      const raw = settled(samples);
+      const group = $("major").checked;
+      const good = group ? majorFrames(samples, raw) : raw;
       if (good.length > LIMIT)
         throw Error(
           "Lots of activity. Scan a shorter section or add frames manually.",
@@ -309,7 +343,9 @@ export function capture(open) {
       } else {
         text(
           "feedback",
-          "Review the stills below. Remove hands, cuts or duplicates. Pause the clip to add missed steps.",
+          group
+            ? "Check for cuts and hands. To see smaller changes, turn off grouping and rescan. The video stays available under 3D → Film until you change projects or reload."
+            : "Remove hands or duplicates. Pause to add a frame. Use 3D → Film to review the video until you change projects or reload.",
         );
       }
       gallery(0);
@@ -390,7 +426,7 @@ export function capture(open) {
         '<div id="progressBox" hidden><p id="process"></p><progress id="loadProgress" value="0" max="1"></progress></div>' +
         '<div id="controls" class="tools">' +
         (vid
-          ? '<button class="outline" id="grab">+ Add frame</button><button class="outline" id="backTick" aria-label="Back one tenth of a second">−0.1s</button><button class="outline" id="nextTick" aria-label="Forward one tenth of a second">+0.1s</button><label>Start (s)<input id="from" type="number" min="0" value="0" step="0.1" style="width:90px"></label><label>End (s)<input id="to" type="number" min="0" step="0.1" style="width:90px"></label><button class="outline" id="rescan">Rescan range</button>'
+          ? '<button class="outline" id="grab">+ Add frame</button><button class="outline" id="backTick" aria-label="Back one tenth of a second">−0.1s</button><button class="outline" id="nextTick" aria-label="Forward one tenth of a second">+0.1s</button><label>Start (s)<input id="from" type="number" min="0" value="0" step="0.1" style="width:90px"></label><label>End (s)<input id="to" type="number" min="0" step="0.1" style="width:90px"></label><button class="outline" id="rescan">Rescan range</button><label><input type="checkbox" id="major"> Group major changes</label>'
           : cam
             ? '<button class="primary" id="grab">Capture frame</button><button class="outline" id="auto" aria-pressed="false">Auto capture off</button>'
             : "") +
@@ -418,7 +454,11 @@ export function capture(open) {
     source = $("src");
     results = [];
     gallery();
-    if (example) $("projectName").value = "K–12 · Video scan";
+    fromHP = example === "hp";
+    if (example)
+      $("projectName").value = fromHP
+        ? "HP Pavilion · Fresh scan"
+        : "K–12 · Video scan";
     action("again", welcome);
     action("drop", () => {
       results.splice(active, 1);
@@ -427,7 +467,8 @@ export function capture(open) {
     action("make", () => commit(valid));
     try {
       if (vid) {
-        url = URL.createObjectURL(files[0]);
+        localMovie = files[0];
+        url = URL.createObjectURL(localMovie);
         setBusy(true, "Opening local video…");
         await event(source, "loadeddata", () => (source.src = url), sign);
         if (!valid()) return;
@@ -435,7 +476,8 @@ export function capture(open) {
           throw Error(
             "Please use a saved video with a known duration of at least half a second.",
           );
-        $("to").value = Math.min(60, Math.floor(source.duration * 100) / 100);
+        $("to").value = Math.min(240, Math.floor(source.duration * 100) / 100);
+        $("major").checked = source.duration > 90;
         action("rescan", () => scan(valid));
         for (const [id, n] of [
           ["backTick", -0.1],
@@ -462,10 +504,10 @@ export function capture(open) {
         });
         setBusy(false);
         await scan(valid);
-        if (valid() && source.duration > 60 && +$("from").value === 0)
+        if (valid() && source.duration > 240 && +$("from").value === 0)
           text(
             "feedback",
-            "Scanned the first 60 seconds. Change the range and rescan to replace the selection, or add frames from anywhere in the video.",
+            "Scanned the first 240 seconds. Change the range and rescan to replace the selection, or add frames from anywhere in the video.",
           );
       } else if (cam) {
         setBusy(true, "Requesting the camera…");
@@ -525,6 +567,8 @@ export function capture(open) {
       step: 0,
       steps: [],
       shots: results.map((r) => r.src),
+      credit: fromHP ? credit : undefined,
+      times: kind === "video" ? results.map((r) => r.t) : undefined,
     };
     auto = false;
     source?.pause();
@@ -573,8 +617,9 @@ export function capture(open) {
         await tick();
       }
       if (valid()) {
+        const movie = kind === "video" ? localMovie : null;
         close();
-        open(p);
+        open(p, movie);
       }
     } catch (e) {
       if (valid()) {

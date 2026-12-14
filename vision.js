@@ -616,3 +616,157 @@ function repeated(B, bins, t) {
   }
   return optimum.sort((a, b) => a[1] - b[1]);
 }
+
+// Group stable samples by persistent regional change. A small offset search
+// discounts camera jitter. Count dense patches instead of isolated edge noise.
+export function regionalChange(A, B) {
+  const { w, h } = A;
+  const x0 = Math.ceil(w * 0.07),
+    y0 = Math.ceil(h * 0.06),
+    tile = 8;
+  let count = 0,
+    peak = 0;
+  for (let y = y0; y < h - y0; y += tile)
+    for (let x = x0; x < w - x0; x += tile) {
+      let changed = 0;
+      for (let b = y; b < Math.min(y + tile, h - y0); b++)
+        for (let a = x; a < Math.min(x + tile, w - x0); a++) {
+          const i = b * w + a;
+          let best = 1e6;
+          for (let v = -1; v <= 1 && best > 90; v++)
+            for (let u = -1; u <= 1; u++) {
+              const j = i + v * w + u;
+              let d = 0;
+              for (let q = 0; q < 3; q++)
+                d += Math.abs(A.data[4 * i + q] - B.data[4 * j + q]);
+              best = Math.min(best, d);
+            }
+          if (best > 90) changed++;
+        }
+      if (changed > 12) count += changed;
+      peak = Math.max(peak, changed);
+    }
+  return { count, peak };
+}
+export function majorFrames(frames, choices) {
+  if (!choices.length) return [];
+  // Estimate the persistent background from the full timeline. A cut to
+  // a title card or a close-up changes both margins of a fixed camera.
+  const { w, h } = frames[0],
+    border = [];
+  for (let y = 2; y < h - 2; y += 3)
+    for (let x = 1; x < w; x += 3)
+      if (x < w * 0.065 || x > w * 0.935 || y < 4 || y > h - 5)
+        border.push(y * w + x);
+  const reference = border.map((j) => median(frames.map((f) => f.l[j])));
+  const outside = frames.map(
+    (f) =>
+      border.reduce(
+        (sum, j, k) => sum + (Math.abs(f.l[j] - reference[k]) > 40 ? 1 : 0),
+        0,
+      ) / border.length,
+  );
+  const edgeLimit = clamp(median(outside.slice()) * 2.6 + 0.11, 0.19, 0.49);
+  const anchored =
+    outside.filter((x) => x < 0.15).length > frames.length * 0.35;
+  const eligible = (i) =>
+    (!anchored || outside[i] < edgeLimit) && features(frames[i]).length >= 5;
+  let candidates = choices.filter(eligible);
+  if (!candidates.length) return choices;
+  if (candidates[0] > 5) {
+    const end = candidates[0];
+    for (let i = 0; i < end - 2; i++) {
+      if (
+        !eligible(i) ||
+        !eligible(i + 1) ||
+        motion(frames[i], frames[i + 1]) > 0.042
+      )
+        continue;
+      candidates.unshift(i);
+      break;
+    }
+  }
+  if (candidates.length < 2) return choices;
+  const keep = [candidates[0]];
+  for (let k = 1; k < candidates.length; k++) {
+    const i = candidates[k],
+      prev = frames[candidates[k - 1]],
+      f = frames[i];
+    const a = regionalChange(prev, f),
+      b = regionalChange(f, prev);
+    if (
+      candidates.length >= 4 &&
+      k >= candidates.length - 2 &&
+      Math.max(a.count, b.count) > frames[i].w * frames[i].h * 0.19 &&
+      !align(prev, f, true).ok
+    )
+      continue;
+    if (Math.max(a.peak, b.peak) < 18 || Math.max(a.count, b.count) < 44)
+      continue;
+    const last = frames[keep.at(-1)];
+    const baseline = Math.max(
+      regionalChange(last, f).count,
+      regionalChange(f, last).count,
+    );
+    if (baseline < Math.max(40, Math.floor(f.w * f.h * 0.0038))) continue;
+    // If an inserted graphic interrupts an otherwise consistent view, skip
+    // the interruption but keep the subsequent persistent change.
+    let skip = false;
+    if (baseline > f.w * f.h * 0.13) {
+      for (const next of candidates.slice(k + 1, k + 5)) {
+        const later = frames[next],
+          residual = Math.max(
+            regionalChange(last, later).count,
+            regionalChange(later, last).count,
+          );
+        if (residual < baseline * 0.47) {
+          skip = true;
+          break;
+        }
+      }
+    }
+    if (skip) continue;
+    if (candidates[k + 1] != null) {
+      const later = frames[candidates[k + 1]];
+      if (
+        Math.max(
+          regionalChange(last, later).count,
+          regionalChange(later, last).count,
+        ) <
+        baseline * 0.24
+      )
+        continue;
+    }
+    keep.push(i);
+  }
+  return keep.length >= 2 ? removeInserts(frames, keep) : choices;
+}
+
+// Detect a graphic or occluder by comparing the same pixel in three
+// moments. A true removal usually resembles one of the two endpoints.
+// Require a geometric lock between those endpoints before excluding a view.
+export function removeInserts(frames, indices) {
+  if (indices.length < 3) return indices;
+  const selected = [indices[0]];
+  for (let i = 1; i < indices.length - 1; i++) {
+    const a = frames[indices[i - 1]],
+      b = frames[indices[i]];
+    let lowest = 1,
+      found = false;
+    for (let j = i + 1; j < Math.min(indices.length, i + 6); j++) {
+      const c = frames[indices[j]];
+      if (!align(a, c, true).ok) continue;
+      let n = 0;
+      for (let k = 0; k < b.l.length; k++) {
+        if (Math.abs(b.l[k] - a.l[k]) > 28 && Math.abs(b.l[k] - c.l[k]) > 28)
+          n++;
+      }
+      found = true;
+      lowest = Math.min(lowest, n / b.l.length);
+      if (lowest < 0.1) break;
+    }
+    if (!found || lowest < 0.14) selected.push(indices[i]);
+  }
+  selected.push(indices.at(-1));
+  return selected;
+}

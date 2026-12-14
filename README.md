@@ -1,12 +1,16 @@
-# Unbuild
+# Some Disassembly Required
 
 Turn a teardown into a visual reassembly guide. Bring video, ordered photos or a camera. Keep the device in a fixed position and move your hands out of view between steps.
 
-[Open the workbench](https://porspective.github.io/unbuild/) · [Try a missing screw](https://porspective.github.io/unbuild/#missing-screw)
+[Rotate the HP model](https://porspective.github.io/unbuild/#3d) · [Run a fresh video scan](https://porspective.github.io/unbuild/#scan) · [Open the workbench](https://porspective.github.io/unbuild/) · [Try a missing screw](https://porspective.github.io/unbuild/#missing-screw)
 
 ## Try the example
 
-The opening project is an annotated guide for an original rendered macro pad. Select **Compare** and drag across the board. On the corner screws step, **Check photo → Try one missing screw** creates a test image from two renders, then runs the regular comparison algorithm.
+The first project shows six major removals from a real HP Pavilion teardown. Open **3D**, rotate the assembly, press **Play**, or choose a step and compare it with **Film**. The featured example uses reviewed stills, human-provided names, perspective correction and checked outlines. **Export GLB** saves a textured model with separate meshes at the current separation. Dimensions are relative. Thickness and unseen faces are estimates.
+
+To reproduce the automatic path, choose **New teardown → Scan a real laptop → Find changes**. This runs the normal scanner over a continuous 154-second video excerpt. The scan has no named parts or predefined cut points. Use **3D → Adjust shape** to correct an outline or thickness. While an uploaded video is open, **Film** seeks to the recorded interval. Changing projects or refreshing releases that video.
+
+**Projects → Fresh demo** opens an original rendered macro pad. Select **Compare** and drag across the board. On the corner screws step, **Check photo → Try one missing screw** creates a test image from two renders, then runs the regular comparison algorithm.
 
 To test automatic analysis independently, choose **New teardown → Try the sample video → Find changes**. The scan starts from pixels in a 12-second MP4. Inspect the thumbnails before accepting. The software suggests locations and broad categories. Name the parts, check quantities, add notes, and assign tray positions under **Edit step**. Find matches searches for patches like the last pin, at the same scale and orientation.
 
@@ -15,7 +19,7 @@ Use **Reassemble** for reverse order. **Live** requests a camera, blends in the 
 ## Capture and privacy
 
 - Aim down at a textured, stationary surface under steady light. Start with the item intact. Remove one part at a time and leave the shot clear for about two seconds. Put removed pieces outside the frame. Print a parts mat to keep track of each group.
-- The first scan covers up to 60 seconds. Set an interval and rescan to replace the selection. Each pass samples at most 321 frames, so use short sections for quick changes. Add or remove frames manually. A guide can contain 2–80 stills. Very small parts, glare, hands, edits and camera movement can all create errors.
+- The first scan covers up to 240 seconds. Videos longer than 90 seconds start with major changes grouped. Uncheck grouping and rescan to look for finer details. Set an interval and rescan to replace the selection. Each pass samples at most 321 frames, so use short sections for quick changes. Add or remove frames manually. A guide can contain 2–80 stills. Very small parts, glare, hands, edits and camera movement can all create errors.
 - No account, analytics, upload service or external inference. The application processes media in the browser. Projects are saved in IndexedDB on the current origin. The original video is not stored. Browsers can clear local data. Export a .unbuild file for a portable backup. It contains project photos and notes in plain JSON. Imports are limited to 125 MB. The print command also supports Save as PDF in compatible browsers.
 - Live camera access needs permission on a secure origin or localhost. Browser video decoder support varies. Try H.264 MP4 or JPEG photos if a file fails.
 
@@ -24,6 +28,8 @@ Use **Reassemble** for reverse order. **Live** requests a camera, blends in the 
 The application is static HTML, CSS and JavaScript without runtime dependencies.
 
 - `vision.js` groups low-motion intervals and splits isolated small changes. It matches textured points and estimates a similarity transform with outlier rejection. A separate change mask groups connected regions, handles hollow shapes and searches for repeated texture. Candidate locations and part quantities are separate estimates.
+- Long-video analysis compares regional changes in both directions, estimates the camera background from the temporal median of the frame margins and checks whether apparent new pixels vanish between geometrically aligned endpoints. The filter can skip real intermediate states when those states are short or occluded.
+- `geometry.js` fits density-connected change contours around pins, forms convex hulls and uses separating axes to stack overlapping pieces. `model.js` projects the resulting prisms with an orthographic camera. `glb.js` writes textured triangles into binary glTF 2.0. The estimated geometry is intended for part placement. It is unsuitable for measurement or fabrication.
 - Live inspection compares only pixels that differ between the target and removed references. It can report a closer state, an uncertain result or an alignment failure. The transform handles modest translation, scale and rotation. It cannot reconstruct hidden surfaces or handle large perspective changes.
 - `capture.js` handles local video seeking, the review timeline and camera capture. `live.js` handles live alignment. `storage.js` validates portable guides. `app.js` connects the workbench, checklists, marker editing, export and print views.
 
@@ -31,6 +37,10 @@ The application is static HTML, CSS and JavaScript without runtime dependencies.
 
 Serve the directory with `python3 -m http.server 8080 --bind 127.0.0.1` and open http://127.0.0.1:8080/. Run `npm test` with modern Node.js and FFmpeg on PATH. No npm install is required.
 
-Tests cover the included render sequence, stationary scenes, a blank view, a modest camera shift, a missing fastener, and import validation. These controlled tests do not establish real-world accuracy. In two separately tested edited laptop clips, the scan located broad cover transitions but needed manual review. In one clip an inserted graphic interfered with selection. Selecting clear before and after frames by hand placed two markers within the single battery area. The laptop footage is excluded from this repository.
+[Video test results and limitations](TESTS.md) record the test inputs, unsupervised output and manual corrections. This is a visual notebook. Always check the manufacturer's procedure for the exact product before handling parts.
 
-The controller, example stills and clip were created for this project. Archivo is distributed under the SIL Open Font License in `assets/OFL-Archivo.txt`.
+## Credits
+
+The HP material in `assets/pavilion/` comes from LaptopMedia, [HP Pavilion Gaming 15 2019 – disassembly and upgrade options](https://www.youtube.com/watch?v=JLcZh7dCcSM), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The [Wikimedia Commons copy](https://commons.wikimedia.org/wiki/File:HP_Pavilion_Gaming_15_2019_-_disassembly_and_upgrade_options.webm) records the source and license review. The excerpt runs from 00:05 to 02:39. The six short clips were trimmed, muted and resized. The seven stills were selected, rectified and used as textures. No endorsement is implied.
+
+The macro pad, its stills and its clip were created for this project. Archivo is distributed under the SIL Open Font License in `assets/OFL-Archivo.txt`.

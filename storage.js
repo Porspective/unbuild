@@ -131,6 +131,18 @@ export function parse(s) {
     );
     valid(Number.isInteger(x.qty) && x.qty > 0 && x.qty <= 999);
     return {
+      bounds:
+        Array.isArray(x.bounds) &&
+        x.bounds.length === 4 &&
+        x.bounds.every((t) => Number.isFinite(t) && t >= 0 && t <= 1) &&
+        x.bounds[2] > x.bounds[0] &&
+        x.bounds[3] > x.bounds[1]
+          ? x.bounds
+          : undefined,
+      depth:
+        Number.isFinite(x.depth) && x.depth >= 0.003 && x.depth <= 0.07
+          ? x.depth
+          : undefined,
       name: str(x.name, 70),
       qty: x.qty,
       pins: x.pins,
@@ -142,6 +154,13 @@ export function parse(s) {
   });
   return {
     id: uid(),
+    credit: p.credit ? str(p.credit, 500) : undefined,
+    times:
+      Array.isArray(p.times) &&
+      p.times.length === shots.length &&
+      p.times.every((x) => Number.isFinite(x) && x >= 0 && x < 1e7)
+        ? p.times
+        : undefined,
     title: str(p.title, 78),
     phase: p.phase === "log" ? "log" : "build",
     step: Number.isInteger(p.step) && steps[p.step] ? p.step : 0,
