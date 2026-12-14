@@ -139,6 +139,8 @@ export function parse(s) {
         ["auto", "0", "6", "12", "18", "24", "30"].includes(elevation),
     );
     objectScan = { frames, direction, threshold, elevation };
+    if (typeof p.objectScan.roundFit === "boolean")
+      objectScan.roundFit = p.objectScan.roundFit;
   }
   const steps = p.steps.map((x) => {
     valid(

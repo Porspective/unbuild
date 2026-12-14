@@ -1,3 +1,4 @@
+import { trimRound } from "./round-profile.js";
 // Multi-view visual hull. +Y is up, the first camera looks down -Z.
 // All positions are fractions of the long side of the input image.
 const mid = (a) => a.sort((a, b) => a - b)[a.length >> 1];
@@ -148,6 +149,24 @@ function alignPhotos(frames) {
     };
   });
   const meanHeight = mid(measures.map((f) => f.height));
+  // A fixed turntable's axis need not pass through the bounding box center.
+  // Opposite horizontal extremities should mirror across the same axis.
+  if (
+    frames.every((f, i) => {
+      const a = measures[i],
+        b = measures[(i + half) % frames.length];
+      return (
+        f.w === f.h &&
+        f.w === frames[0].w &&
+        Math.abs(a.x + b.x - f.w) < 0.025 * f.w &&
+        Math.abs(a.width - b.width) < 0.045 * f.w &&
+        Math.abs(a.height - b.height) < 0.08 * f.h &&
+        Math.abs(a.y - b.y) < 0.08 * f.h &&
+        Math.abs(a.height - meanHeight) < 0.17 * meanHeight
+      );
+    })
+  )
+    return;
   const scales = measures.map((m, i) => {
     const opposite = measures[(i + half) % frames.length];
     const pair = Math.sqrt(m.height * opposite.height);
@@ -249,7 +268,15 @@ export function prepare(images, { threshold = 36, reverse = false } = {}) {
       "These views look the same. Use different sides of the object.",
     );
   // Opposite silhouette midpoints cancel an off-axis protrusion.
-  const cx = mid(views.map((f) => (f.left + f.right + 1) / 2));
+  const centers = views.map((f) => (f.left + f.right + 1) / 2);
+  const cx =
+    views.length === frames.length && views.length % 2 === 0
+      ? mid(
+          centers
+            .slice(0, views.length / 2)
+            .map((x, i) => (x + centers[i + views.length / 2]) / 2),
+        )
+      : mid(centers);
   const cy = mid(views.map((f) => (f.top + f.bottom + 1) / 2));
   const span =
     (Math.max(
@@ -295,8 +322,12 @@ function carve(scene, N, angle) {
         if (missed <= tolerance) volume[x + y * N + z * stride] = 1;
       }
     }
+  const profile =
+    N >= 64 && scene.roundFit !== false
+      ? trimRound(scene, volume, N, unit, angle)
+      : undefined;
   const occupied = largest(volume, [1, -1, N, -N, stride, -stride]);
-  return { volume, occupied, N, angle };
+  return { volume, occupied, N, angle, profile };
 }
 // Project the carved solid back into each camera for a silhouette overlap
 // diagnostic. This is an in-sample consistency check, not a depth metric.
@@ -337,7 +368,7 @@ export function agreement(scene, solid, views = scene.views) {
   }
   return total / views.length;
 }
-export function reconstruct(scene, elevation = "auto", N = 104) {
+export function reconstruct(scene, elevation = "auto", N = 132) {
   let angle = Number(elevation);
   if (elevation === "auto") {
     let best = -1;
@@ -502,7 +533,7 @@ export function surface(scene, solid) {
     rgb = new Uint8Array(pos.length);
   // A small Laplacian step removes pixel staircases while keeping the mesh shared.
   const counts = new Uint16Array(pos.length / 3);
-  for (let iter = 0; iter < 3; iter++) {
+  for (let iter = 0; iter < 13; iter++) {
     normal.fill(0);
     counts.fill(0);
     for (let i = 0; i < faces.length; i += 3)
@@ -535,10 +566,20 @@ export function surface(scene, solid) {
     const magnitude = Math.hypot(normal[i], normal[i + 1], normal[i + 2]) || 1;
     for (let j = 0; j < 3; j++) normal[i + j] /= magnitude;
   }
-  paint(scene, angle, pos, normal, rgb, spacing);
+  paint(scene, angle, pos, normal, rgb, spacing, faces, counts, solid.profile);
   return { pos, normal, rgb, indices: new Uint32Array(faces) };
 }
-function paint({ views, w, h, cx, cy, scale }, angle, p, n, rgb, spacing) {
+function paint(
+  { views, w, h, cx, cy, scale },
+  angle,
+  p,
+  n,
+  rgb,
+  spacing,
+  faces,
+  counts,
+  profile,
+) {
   const sin = Math.sin(angle * rad),
     cos = Math.cos(angle * rad);
   const weight = new Float32Array(p.length / 3),
@@ -551,8 +592,10 @@ function paint({ views, w, h, cx, cy, scale }, angle, p, n, rgb, spacing) {
     for (let pass = 0; pass < 2; pass++)
       for (let i = 0; i < p.length; i += 3) {
         const z = f.s * p[i] + f.c * p[i + 2];
-        const x = Math.floor(cx + scale * (f.c * p[i] - f.s * p[i + 2])),
-          y = Math.floor(cy + scale * (sin * z - cos * p[i + 1]));
+        const u = cx + scale * (f.c * p[i] - f.s * p[i + 2]),
+          v = cy + scale * (sin * z - cos * p[i + 1]);
+        const x = Math.floor(u),
+          y = Math.floor(v);
         if (x < 0 || x >= w || y < 0 || y >= h) continue;
         const id = W * Math.floor(y / 3) + Math.floor(x / 3),
           d = cos * z + sin * p[i + 1];
@@ -563,15 +606,70 @@ function paint({ views, w, h, cx, cy, scale }, angle, p, n, rgb, spacing) {
         const k = y * w + x;
         if (!f.mask[k] || d < depth[id] - spacing * 3) continue;
         const dot = cos * (f.s * n[i] + f.c * n[i + 2]) + sin * n[i + 1];
-        const power = Math.pow(Math.max(0, dot), 18) + 0.0000001;
-        weight[i / 3] += power;
-        for (let j = 0; j < 3; j++) color[i + j] += power * f.data[4 * k + j];
+        if (dot < 0.08) continue;
+        const power = Math.pow(dot, 14);
+        // Masked bilinear sampling prevents backdrop colors on the rim.
+        const left = Math.floor(u - 0.5),
+          top = Math.floor(v - 0.5);
+        const a = u - 0.5 - left,
+          b = v - 0.5 - top;
+        for (let dy = 0; dy <= 1; dy++)
+          for (let dx = 0; dx <= 1; dx++) {
+            const q = (top + dy) * w + left + dx;
+            if (!f.mask[q]) continue;
+            const gain = power * (dx ? a : 1 - a) * (dy ? b : 1 - b);
+            weight[i / 3] += gain;
+            for (let j = 0; j < 3; j++)
+              color[i + j] += gain * f.data[4 * q + j];
+          }
       }
   }
-  for (let i = 0; i < p.length; i++)
-    rgb[i] = Math.round(
-      weight[Math.floor(i / 3)] ? color[i] / weight[Math.floor(i / 3)] : 100,
-    );
+  // At grazing angles a pixel stretches into a stripe. Diffuse neighboring
+  // samples only over low-confidence regions. Lock visible detail in place.
+  const temp = new Float32Array(color.length);
+  for (let i = 0; i < color.length; i += 3) {
+    let W = weight[i / 3];
+    for (let j = 0; j < 3; j++) color[i + j] = W ? color[i + j] / W : 64;
+    weight[i / 3] = Math.min(1, Math.pow(W, 1 / 14) * 2.75 - 0.74);
+  }
+  for (let pass = 0; pass < 12; pass++) {
+    temp.fill(0);
+    for (let i = 0; i < faces.length; i += 3)
+      for (let j = 0; j < 3; j++) {
+        const a = faces[i + j],
+          b = faces[i + ((j + 1) % 3)];
+        if (weight[a] >= 1) continue;
+        for (let k = 0; k < 3; k++) temp[a * 3 + k] += color[b * 3 + k];
+      }
+    for (let a = 0; a < weight.length; a++) {
+      if (weight[a] >= 1) continue;
+      const local = Math.max(0.15, weight[a]);
+      for (let j = 3 * a; j < 3 * a + 3; j++)
+        color[j] = local * color[j] + ((1 - local) * temp[j]) / counts[a];
+    }
+  }
+  if (profile) {
+    // Use both side photos as a radial texture prior on the barrel where
+    // its vertical tangent hides surface detail from the orbit.
+    for (let i = 0; i < p.length; i += 3) {
+      const z = scale * p[i + 2],
+        dy = scale * p[i + 1] - profile.y;
+      if (z < profile.root || z > profile.tip || n[i + 2] > 0.62) continue;
+      const mix = Math.min(1, Math.abs(dy / profile.r) ** 2);
+      const side = profile.sides.find(
+        ({ f }) => f.s * (scale * p[i] - profile.x) >= 0,
+      );
+      const { f, ledge, root } = side;
+      const col =
+        ledge[Math.min(ledge.length - 1, Math.floor(Math.max(0, z - root)))];
+      const x = Math.floor(cx - z * f.s);
+      const y = Math.floor(col.center - dy * 0.56);
+      if (!f.mask[x + y * w]) continue;
+      for (let k = 0; k < 3; k++)
+        color[i + k] += mix * (f.data[4 * (x + y * w) + k] - color[i + k]);
+    }
+  }
+  for (let j = 0; j < color.length; j++) rgb[j] = Math.round(color[j]);
 }
 
 export function buildScan(images, options = {}) {
@@ -580,6 +678,7 @@ export function buildScan(images, options = {}) {
     threshold,
     reverse: direction === "reverse",
   });
+  scene.roundFit = options.roundFit;
   let chosen = elevation;
   if (direction === "auto") {
     let best = -1,
@@ -604,6 +703,7 @@ export function buildScan(images, options = {}) {
   const mesh = surface(scene, solid);
   return {
     mesh,
+    round: Boolean(solid.profile),
     angle: solid.angle,
     overlap,
     used: scene.views.length,

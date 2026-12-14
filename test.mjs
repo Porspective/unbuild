@@ -383,8 +383,61 @@ test("a dark mark on one face does not cut through the entire object", () => {
   set[3].data.forEach((v, i) => {
     if (v && i % 4 === 0) set[3].data[i] = 92;
   });
-  const { views } = prepare(set);
-  assert.equal(views[0].mask[120 * 240 + 120], 1);
+  const { views, w, h } = prepare(set);
+  const center = Math.floor(h / 2) * w + Math.floor(w / 2);
+  assert.equal(views[0].mask[center], 1);
   set[2] = block(true);
-  assert.equal(prepare(set).views[0].mask[120 * 240 + 120], 0);
+  assert.equal(prepare(set).views[0].mask[center], 0);
+});
+
+import { roundProfile } from "./round-profile.js";
+
+test("camera barrel stays narrow where a silhouette hull creates a shelf", () => {
+  const views = orbitFrames.filter((_, i) => i % 3 === 0);
+  const scene = prepare(views);
+  const side = scene.frames[2];
+  assert.ok(
+    (side.left + side.right + 1) / 2 < scene.cx - 4,
+    "keep the original side offset",
+  );
+  const { mesh, round } = buildScan(views, { direction: "forward" });
+  assert.equal(round, true);
+  const { pos } = mesh;
+  let back = Infinity,
+    front = -Infinity,
+    left = Infinity,
+    right = -Infinity;
+  for (let i = 0; i < pos.length; i += 3) {
+    left = Math.min(left, pos[i]);
+    right = Math.max(right, pos[i]);
+    back = Math.min(back, pos[i + 2]);
+    front = Math.max(front, pos[i + 2]);
+  }
+  let lo = Infinity,
+    hi = -Infinity;
+  for (let i = 0; i < pos.length; i += 3)
+    if (pos[i + 2] > back + 0.8 * (front - back)) {
+      lo = Math.min(lo, pos[i]);
+      hi = Math.max(hi, pos[i]);
+    }
+  // Source barrel including the grip ridges is about 2.8 units across
+  // on a 6.26-unit body. Measure the forward fifth of the exported mesh.
+  const width = (hi - lo) / (right - left);
+  assert.ok(width > 0.4 && width < 0.5, "front width / body width = " + width);
+  assert.equal(
+    buildScan(views, { direction: "forward", roundFit: false }).round,
+    false,
+  );
+});
+
+test("round fitting needs both side profiles and an actual face edge", () => {
+  const scene = prepare(orbitFrames.filter((_, i) => i % 6 === 0));
+  assert.ok(roundProfile(scene, 12));
+  const front = scene.frames[0],
+    data = front.data;
+  front.data = new Uint8Array(data.length).fill(155);
+  assert.equal(roundProfile(scene, 12), undefined);
+  front.data = data;
+  scene.frames[1].mask.fill(0);
+  assert.equal(roundProfile(scene, 12), undefined);
 });

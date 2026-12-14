@@ -63,6 +63,7 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
        <label>Outline threshold<input id="spinThreshold" type="range" min="10" max="110" value="36"></label>
        <label>Direction<select id="spinDirection"><option value="auto">Auto</option><option value="forward">Forward</option><option value="reverse">Reverse</option></select></label>
        <label>Camera height<select id="spinAngle"><option value="auto">Auto</option>${[0, 6, 12, 18, 24, 30].map((a) => '<option value="' + a + '">' + a + "°</option>").join("")}</select></label>
+       <label>Round features<select id="spinRound"><option value="auto">Auto</option><option value="off">Off</option></select></label>
        <button class="outline" id="spinRebuild">Rebuild</button>
      </div>
      <div id="spinTrim"><video id="spinVideo" playsinline muted controls></video>
@@ -139,6 +140,7 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
       "spinName",
       (demo ? "Practice camera · " : "") + list.length + " photos",
     );
+    $("spinRound").value = "auto";
     $("spinThreshold").value = 36;
     $("spinDirection").value = "forward";
     $("spinAngle").value = "auto";
@@ -180,6 +182,7 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
     direction: $("spinDirection").value,
     threshold: +$("spinThreshold").value,
     elevation: $("spinAngle").value,
+    roundFit: $("spinRound").value !== "off",
   });
   function state(busy, msg) {
     ready = !!mesh && !busy;
@@ -310,6 +313,11 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
       $("spinAdjust").open = false;
       display.play(!reduced.matches);
       if (frames.length === 4) text("spinScore", "Four sides · Rough shape");
+      if (result.round) {
+        text("spinScore", result.used + " views · Round feature fitted");
+        $("spinScore").title =
+          "The side profiles and a circular front edge agree. Turn off Round features under Adjust the scan to compare.";
+      }
       if (fit < 80) {
         text(
           "spinError",
@@ -370,6 +378,7 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
     text("spinCount", "");
     text("spinScore", "");
     $("spinTrim").hidden = true;
+    $("spinRound").value = "auto";
     $("spinThreshold").value = 36;
     $("spinDirection").value = $("spinAngle").value = "auto";
     const caption = file?.name || "Practice camera · rendered video";
@@ -407,7 +416,7 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
     }
   }
   slider.oninput = () => source(true);
-  for (const id of ["spinThreshold", "spinDirection", "spinAngle"])
+  for (const id of ["spinThreshold", "spinDirection", "spinAngle", "spinRound"])
     $(id).oninput = () => {
       source();
       if (mesh) {
@@ -430,6 +439,7 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
     download(
       spinGLB(mesh, {
         views: result.used,
+        roundProfile: result.round,
         elevation: result.angle,
         outlineOverlap: result.overlap,
         reverse: result.reverse,
@@ -460,6 +470,7 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
     $("spinThreshold").value = saved.threshold;
     $("spinDirection").value = saved.direction;
     $("spinAngle").value = saved.elevation;
+    $("spinRound").value = saved.roundFit === false ? "off" : "auto";
     state(true, "Reading saved views…");
     decode(saved.frames).catch(fail);
   } else if (showPhotos) {

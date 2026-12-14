@@ -1571,8 +1571,8 @@ dialog.spinDialog {
   min-height: 330px;
   height: clamp(340px, 49dvh, 560px);
   background:
-    radial-gradient(circle, #9aa39b55 0.8px, transparent 1px) 0 0/18px 18px,
-    linear-gradient(150deg, #f5f5ee, #dce2dc);
+    radial-gradient(ellipse 27% 5% at 50% 83%, #26353e36, transparent),
+    radial-gradient(ellipse at 50% 30%, #fafaf6, #e1e6e4);
   border-radius: 13px;
   overflow: hidden;
 }

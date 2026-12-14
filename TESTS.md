@@ -4,37 +4,40 @@ December 14, 2026 · Chrome desktop, macOS
 
 ## Photo scans and animation
 
-Open [Build from photos](https://porspective.github.io/unbuild/#photos). In Chrome, four real photographs of the COIL-100 desk phone (object 60 at 0°, 90°, 180° and 270°) yielded 57,052 triangles. A first version cut through the phone where the rear panel was dark. Sparse scans now check the opposite side for evidence of a matching opening. This can still miss openings visible from only one angle.
+Open [Build from photos](https://porspective.github.io/unbuild/#photos). In Chrome, four real photographs of the COIL-100 desk phone (object 60 at 0°, 90°, 180° and 270°) yielded 91,208 triangles. A first version cut through the phone where the rear panel was dark. Sparse scans now check the opposite side for evidence of a matching opening. This can still miss openings visible from only one angle.
 
-The eight-photo practice camera produced 62,552 triangles. Four manually selected stills from the camera video produced 67,280. Blender opened all three exports with no non-manifold edges. At 0, 3, 6, 9 and 12 seconds the model rotated in quarter turns and returned to its starting orientation. A four-photo guide exported and reopened in Chrome reproduced the same GLB byte for byte.
+The eight-photo practice camera produced 102,560 triangles. Four manually selected stills from the camera video produced 94,992. Blender opened all three exports with no non-manifold edges. At 0, 3, 6, 9 and 12 seconds the model rotated in quarter turns and returned to its starting orientation. A four-photo guide exported and reopened in Chrome reproduced the same GLB byte for byte.
+
+The old and new eight-photo exports both scored about 95% on input outlines. The old mesh extended the lens across much of the grip. To catch that error, measure the horizontal span of vertices in the front 20% of the depth range, divided by the full width. On the rendered example, that ratio fell from 92.2% to 44.9%. The reference is about 45%. This is a regression check on a development example. Small dials and lettering still lose detail.
 
 The photo tests cover missing or duplicate views, mixed crops, rearranging and replacing photos, playback, pausing, reduced motion and recovery using stills from a playable video. Four silhouettes leave more of the shape unconstrained than a full orbit. A high overlap on those four views says little about the geometry between them. The video benchmark below applies only to the full 24-view input.
 
 ## 3D object scans
 
-The [practice camera](https://porspective.github.io/unbuild/#spin) starts with a rendered 72-frame video. In Chrome it produced a 59,128-triangle colored mesh from 24 frames. It contains no source mesh or camera-specific reconstruction rules. Turn off the colors with **Shape**. Download the GLB and run `node check-spin.mjs Object-scan.glb` with FFmpeg on PATH. The script projects the exported triangles back onto the other 48 views. The practice camera averaged 98.0% silhouette intersection over union in this check.
+The [practice camera](https://porspective.github.io/unbuild/#spin) starts with a rendered 72-frame video. In Chrome it produced a 91,052-triangle colored mesh from 24 frames. The solver has no source mesh. It uses a round feature detector developed on this example. Turn off the colors with **Shape**. Download the GLB and run `node check-spin.mjs Object-scan.glb` with FFmpeg on PATH. The script projects the exported triangles back onto the other 48 views. The practice camera averaged 97.3% silhouette intersection over union in this check.
 
 ### Real objects
 
 I used 14 objects from Columbia's [COIL-100](https://www.cs.columbia.edu/CAVE/software/softlib/coil-100.php) in private tests. Each 12-second input was made from 72 actual turntable photographs in five-degree order, encoded at 6 fps in H.264. The photographs, test videos and derived models are excluded from the repository.
 
-Chrome accepted 12 sequences and rejected two for poor agreement. The accepted meshes averaged **85.7% silhouette overlap** across 576 withheld views. Each object contributed 48 images. These poses are adjacent to the views used for reconstruction and use the same foreground segmentation. The test does not establish depth accuracy, internal geometry, physical dimensions or general success with handheld video.
+Chrome accepted 13 sequences and rejected one for poor agreement. The accepted meshes averaged **84.9% silhouette overlap** across 624 withheld views. Each object contributed 48 images. These poses are adjacent to the views used for reconstruction and use the same foreground segmentation. The test does not establish depth accuracy, internal geometry, physical dimensions or general success with handheld video.
 
 | COIL object | Mean held-out IoU | Weakest angle |
 |---|---:|---:|
-| 12 | 96.5% | 92.8% |
-| 60 | 81.6% | 59.6% |
-| 51 | 89.8% | 86.3% |
-| 14 | 92.0% | 81.8% |
-| 24 | 98.0% | 96.0% |
-| 66 | 90.8% | 81.4% |
-| 96 | 74.2% | 40.9% |
-| 9 | 92.5% | 85.3% |
-| 3 | 75.5% | 50.5% |
-| 42 | 71.0% | 38.7% |
-| 57 | 80.2% | 56.3% |
-| 74 | 85.9% | 74.1% |
-| 5, 68 | Rejected | No mesh |
+| 12 | 96.3% | 93.7% |
+| 60 | 81.2% | 59.5% |
+| 5 | 78.8% | 75.9% |
+| 51 | 89.4% | 85.2% |
+| 14 | 91.8% | 81.3% |
+| 24 | 98.0% | 95.6% |
+| 66 | 90.8% | 81.1% |
+| 96 | 74.3% | 41.4% |
+| 9 | 92.3% | 84.8% |
+| 3 | 75.1% | 50.1% |
+| 42 | 70.6% | 38.4% |
+| 57 | 79.8% | 55.8% |
+| 74 | 85.7% | 73.6% |
+| 68 | Rejected | No mesh |
 
 Use `node check-spin.mjs Object-scan.glb input.mp4` for the same comparison on a square 72-frame turn with the default settings. The app's own overlap indicator uses the input views at lower resolution. The separate comparison above rasterizes the final exported mesh against the withheld views at 128 × 128.
 

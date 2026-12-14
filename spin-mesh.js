@@ -106,7 +106,7 @@ export function spinGLB({ pos, normal, rgb, indices }, info) {
 // Keeps previews available on phones and machines without WebGL.
 export function viewer(canvas, onMotion = () => {}) {
   let yaw = -0.55,
-    tilt = 0.34,
+    tilt = 0.225,
     factor = 1,
     mesh,
     extent,
@@ -151,9 +151,17 @@ export function viewer(canvas, onMotion = () => {}) {
           0.7 * (ct * normal[i + 1] - st * b) +
           0.58 * (st * normal[i + 1] + ct * b),
       );
-      const shade = clay ? 0.45 + 0.62 * light : 0.79 + 0.33 * light;
+      // Broad overhead strip light and a narrow glancing rim.
+      const up = ct * normal[i + 1] - st * b;
+      const toward = st * normal[i + 1] + ct * b;
+      const reflection = Math.max(0, 2 * up * toward);
+      const glint =
+        reflection ** 10 * (clay ? 26 : 20) +
+        Math.max(0, 1 - Math.abs(toward)) ** 4 * 13;
+      const shade = clay ? 0.43 + 0.62 * light : 0.98 + 0.28 * light;
+
       for (let k = 0; k < 3; k++)
-        p[j + 3 + k] = (clay ? [209, 217, 221][k] : rgb[i + k]) * shade;
+        p[j + 3 + k] = (clay ? [209, 217, 221][k] : rgb[i + k]) * shade + glint;
     }
     for (let i = 0; i < indices.length; i += 3) {
       const a = indices[i] * 6,
@@ -265,7 +273,7 @@ export function viewer(canvas, onMotion = () => {}) {
     },
     reset() {
       yaw = -0.55;
-      tilt = 0.34;
+      tilt = 0.225;
       factor = 1;
       schedule();
     },
