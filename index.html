@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Unbuild — Put it back together</title>
+    <meta name="theme-color" content="#f4f4ee" />
+    <meta
+      name="description"
+      content="Record a teardown. Find what changed. Put the pieces back with a visual guide made from your own camera. Runs locally in the browser."
+    />
+    <link rel="icon" href="assets/mark.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="shell bar">
+        <div class="logo">
+          <img src="assets/mark.svg" width="38" height="38" alt="" />unbuild
+        </div>
+        <div class="tools">
+          <button id="projects" aria-label="Projects">
+            <i data-i="folder"></i>Projects</button
+          ><button aria-label="How it works" title="How it works" id="help">
+            <i data-i="help"></i></button
+          ><button class="primary" id="new">
+            <i data-i="plus"></i>New teardown
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="shell">
+      <section class="intro">
+        <div class="title">
+          <div class="over" id="status">Starting workbench</div>
+          <div class="line">
+            <h1 id="title">K–12 Macro Pad</h1>
+            <button
+              class="icon"
+              id="rename"
+              aria-label="Rename project"
+              title="Rename project"
+            >
+              <i data-i="pencil"></i>
+            </button>
+          </div>
+        </div>
+        <div class="tools">
+          <div class="seg" id="mode">
+            <button id="log"><i data-i="layers"></i>Teardown</button
+            ><button id="build"><i data-i="back"></i>Reassemble</button>
+          </div>
+          <button id="share" aria-label="Export" class="outline">
+            <i data-i="export"></i><span>Export</span>
+          </button>
+        </div>
+      </section>
+      <div class="bench">
+        <div class="left">
+          <div class="view" id="view">
+            <div id="stage">
+              <canvas
+                id="surface"
+                aria-label="Reference photo with part markers"
+              ></canvas>
+            </div>
+            <div class="float modes">
+              <button id="goal">Target</button><button id="diff">Compare</button
+              ><button id="live"><i data-i="camera"></i>Live</button>
+            </div>
+            <div class="float zoom">
+              <button
+                id="pins"
+                title="Toggle markers"
+                aria-label="Toggle markers"
+              >
+                <i data-i="locate"></i></button
+              ><button id="enlarge" title="Expand" aria-label="Expand">
+                <i data-i="expand"></i>
+              </button>
+            </div>
+            <div class="hint" id="hint" hidden></div>
+            <div id="overlay" hidden>
+              <span id="captionA"></span
+              ><input
+                type="range"
+                min="0"
+                max="100"
+                value="48"
+                id="mix"
+                aria-label="Compare or adjust reference opacity"
+              /><span id="captionB"></span>
+            </div>
+            <button
+              id="zoomIn"
+              title="Zoom or reset"
+              aria-label="Zoom or reset"
+            >
+              <i data-i="search"></i><span>1×</span>
+            </button>
+          </div>
+          <div class="railhead">
+            <h2 id="sequence">Reassembly order</h2>
+            <span id="progress"></span>
+          </div>
+          <div id="steps"></div>
+        </div>
+        <aside>
+          <div class="line top">
+            <div class="kicker" id="stepNo"></div>
+            <div class="arrows">
+              <button id="prev" class="outline" aria-label="Previous step">
+                <i data-i="prev"></i></button
+              ><button id="next" class="outline" aria-label="Next step">
+                <i data-i="next"></i>
+              </button>
+            </div>
+          </div>
+          <h2 id="part"></h2>
+          <p id="note"></p>
+          <div id="bin">
+            <div class="line">
+              <div class="mini">
+                <canvas id="crop" width="176" height="150"></canvas>
+              </div>
+              <div>
+                <div class="over">Parts tray</div>
+                <b id="slot"></b>
+              </div>
+              <div class="number" id="count"></div>
+            </div>
+          </div>
+          <div class="actions">
+            <div id="inspect" hidden></div>
+            <div class="subactions">
+              <button id="edit" class="outline">
+                <i data-i="pencil"></i>Edit step</button
+              ><button class="outline" id="verify">
+                <i data-i="image"></i>Check photo
+              </button>
+            </div>
+            <button id="done" class="primary"></button>
+          </div>
+        </aside>
+      </div>
+      <footer>
+        <span id="saveState"></span
+        ><button id="mat"><i data-i="grid"></i>Print parts mat</button
+        ><span class="credit">Built by Porter Robertson</span>
+      </footer>
+    </main>
+    <dialog id="modal">
+      <div class="modalTitle line">
+        <h2 id="dialogTitle"></h2>
+        <button id="close" aria-label="Close"><i data-i="x"></i></button>
+      </div>
+      <section id="body"></section>
+    </dialog>
+    <div id="alert" role="status"></div>
+    <section id="paper"></section>
+  </body>
+</html>
