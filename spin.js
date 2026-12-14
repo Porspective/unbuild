@@ -1,0 +1,345 @@
+import {
+  $,
+  show,
+  action,
+  text,
+  tick,
+  load,
+  snap,
+  press,
+  download,
+  icon,
+  escape,
+} from "./common.js";
+import { event, seek } from "./capture.js";
+import { sample } from "./vision.js";
+import { segment, buildScan } from "./hull.js";
+import { viewer, spinGLB } from "./spin-mesh.js";
+
+export function spinStudio(guide, attach, start) {
+  let display,
+    worker,
+    images = [],
+    mesh,
+    result,
+    frames = [],
+    videoURL,
+    isDemo = false,
+    ready = false;
+  const ctrl = new AbortController(),
+    signal = ctrl.signal;
+  const valid = show(
+    "3D object scan",
+    `
+   <div class="spinTop">
+    <div><b id="spinName">Camera · practice video</b><div class="spinNote" id="spinStatus" role="status">Opening the sample…</div></div>
+    <div class="tools"><button id="spinExample">Example</button><button class="primary" id="spinAdd">${icon("plus")} Choose video</button></div>
+    <input type="file" hidden id="spinFile" accept="video/*,.mov,.mp4,.webm,.m4v">
+   </div>
+   <div class="spinSplit">
+    <div class="spinBoard">
+      <canvas id="spinMesh" tabindex="0" aria-label="Rotate your scan by dragging or using the arrow keys"></canvas>
+      <div class="seg" id="spinModes"><button id="painted" aria-pressed="true">Color</button><button id="plain" aria-pressed="false">Shape</button></div>
+      <div id="spinZoom"><button id="spinLess" aria-label="Zoom out">−</button><button id="spinReset">Reset</button><button id="spinMore" aria-label="Zoom in">+</button></div>
+      <div id="spinMessage" hidden></div>
+    </div>
+    <div class="spinSide">
+      <div class="row"><b>Source view</b><span id="spinCount"></span></div>
+      <canvas id="spinSource" aria-label="Source frame with outline"></canvas>
+      <input id="spinFrame" type="range" min="0" max="23" value="0" aria-label="Compare the scan with another angle">
+      <div id="spinScore"></div>
+      <button class="outline" id="spinDownload">${icon("save")} Export GLB</button>
+    </div>
+   </div>
+   <div id="spinError" role="alert" hidden></div>
+   <details id="spinAdjust"><summary>Adjust the scan</summary>
+     <div class="spinSettings">
+       <label>Outline threshold<input id="spinThreshold" type="range" min="10" max="110" value="36"></label>
+       <label>Direction<select id="spinDirection"><option value="auto">Auto</option><option value="forward">Forward</option><option value="reverse">Reverse</option></select></label>
+       <label>Camera height<select id="spinAngle"><option value="auto">Auto</option>${[0, 6, 12, 18, 24, 30].map((a) => '<option value="' + a + '">' + a + "°</option>").join("")}</select></label>
+       <button class="outline" id="spinRebuild">Rebuild</button>
+     </div>
+     <div id="spinTrim"><video id="spinVideo" playsinline muted controls></video>
+       <div class="spinSettings"><label>Start (s)<input type="number" id="spinStart" step="0.01" min="0" value="0"></label><label>End (s)<input type="number" step="0.01" min="0" id="spinEnd"></label><button id="spinCut" class="outline">Use this turn</button></div>
+     </div>
+   </details>
+   <div class="spinFoot">
+    <div><b>Film one slow, even turn.</b><p class="spinNote">Keep the whole object centered against a plain, contrasting background. Walk around it at one height or rotate it on a stand. Leave your hands out of view.</p>
+    <p class="spinNote">The scan estimates the outer shape. Hidden surfaces and recesses can be wrong. Scale is relative.</p></div>
+    <div id="spinNext"><button class="primary" id="spinLink">${guide ? (guide.objectScan ? "Replace saved scan" : "Save to guide") : "Start a teardown"} ${icon("next")}</button>
+    <small>${guide ? "For " + escape(guide.title) : "Keep this scan with the steps."}</small></div>
+   </div>
+ `,
+    true,
+    () => {
+      ctrl.abort();
+      worker?.terminate();
+      display?.close();
+      releaseVideo();
+      $("modal").classList.remove("spinDialog");
+    },
+  );
+  $("modal").classList.add("spinDialog");
+  const video = $("spinVideo"),
+    slider = $("spinFrame");
+  display = viewer($("spinMesh"));
+  function releaseVideo() {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    if (videoURL) URL.revokeObjectURL(videoURL);
+    videoURL = null;
+  }
+  const options = () => ({
+    direction: $("spinDirection").value,
+    threshold: +$("spinThreshold").value,
+    elevation: $("spinAngle").value,
+  });
+  function state(busy, msg) {
+    ready = !!mesh && !busy;
+    text("spinStatus", msg);
+    for (const id of [
+      "spinDownload",
+      "spinLink",
+      "plain",
+      "painted",
+      "spinReset",
+      "spinLess",
+      "spinMore",
+    ])
+      $(id).disabled = !ready;
+    for (const id of ["spinAdd", "spinExample", "spinRebuild", "spinCut"])
+      $(id).disabled = busy;
+    $("spinAdjust").inert = busy;
+    $("spinFrame").disabled = busy || !images.length;
+    $("spinMesh").style.visibility = ready ? "visible" : "hidden";
+    $("spinMessage").hidden = ready;
+    text("spinMessage", busy ? msg : "Check the source view");
+    if (busy) $("spinError").hidden = true;
+    $("spinNext").hidden = isDemo;
+    $("spinRebuild").disabled = busy || !images.length;
+  }
+  function fail(e) {
+    if (!valid()) return;
+    mesh = result = null;
+    text("spinScore", "");
+    state(false, "Scan needs attention");
+    text("spinError", e.message);
+    $("spinError").hidden = false;
+    $("spinAdjust").open = true;
+  }
+  function source(sync = false) {
+    const i = +slider.value,
+      f = images[i];
+    if (!f) return;
+    const { mask, w, h, data } = segment(f, +$("spinThreshold").value);
+    const c = $("spinSource"),
+      ctx = c.getContext("2d");
+    c.width = w;
+    c.height = h;
+    const im = ctx.createImageData(w, h);
+    im.data.set(data);
+    for (let j = 0; j < mask.length; j++)
+      if (
+        mask[j] &&
+        (!mask[j + 1] || !mask[j - 1] || !mask[j - w] || !mask[j + w])
+      )
+        im.data.set([255, 115, 57, 255], 4 * j);
+    ctx.putImageData(im, 0, 0);
+    text("spinCount", i + 1 + " / " + images.length);
+    if (sync && ready)
+      display.angle(
+        ((i * Math.PI * 2) / images.length) * (result.reverse ? -1 : 1),
+        (result.angle * Math.PI) / 180,
+      );
+  }
+  function compute() {
+    const prefs = options();
+    if (location.protocol === "file:" || !globalThis.Worker)
+      return buildScan(images, prefs);
+    return new Promise((resolve, reject) => {
+      const finish = (f, x) => {
+        worker.terminate();
+        worker = null;
+        f(x);
+      };
+      worker = new Worker("./scan-worker.js", { type: "module" });
+      worker.onmessage = ({ data }) =>
+        data.error ? finish(reject, Error(data.error)) : finish(resolve, data);
+      worker.onerror = () =>
+        finish(
+          reject,
+          Error(
+            "The scan worker couldn't start. Reload this page and try again.",
+          ),
+        );
+      worker.postMessage({ images, options: prefs });
+    });
+  }
+  async function build() {
+    if (!images.length) return fail(Error("Choose a full turn first."));
+    state(true, "Matching outlines and building the mesh…");
+    source();
+    await tick();
+    if (!valid()) return;
+    try {
+      const output = await compute();
+      if (!valid()) return;
+      result = output;
+      mesh = result.mesh;
+      display.load(mesh);
+      display.reset();
+      const fit = Math.round(result.overlap * 100);
+      text("spinScore", fit + "% outline overlap · " + result.angle + "° tilt");
+      $("spinScore").title =
+        "Average overlap when projected back onto the input views. This does not measure depth accuracy.";
+      state(
+        false,
+        result.used +
+          " views · " +
+          (mesh.indices.length / 3).toLocaleString() +
+          " triangles · Drag to rotate",
+      );
+      $("spinAdjust").open = false;
+      if (fit < 80) {
+        text(
+          "spinError",
+          "Some angles don't line up well. Compare the source views before using this shape.",
+        );
+        $("spinError").hidden = false;
+      }
+    } catch (e) {
+      fail(e);
+    }
+  }
+  async function decode(list) {
+    const fresh = [];
+    for (const src of list) {
+      const im = await load(src);
+      if (!valid()) return;
+      if (
+        Math.max(im.width, im.height) > 256 ||
+        Math.min(im.width, im.height) < 32
+      )
+        throw Error("Unexpected scan image size.");
+      fresh.push(sample(im, im.width, im.height));
+    }
+    frames = list;
+    images = fresh;
+    slider.max = images.length - 1;
+    slider.value = 0;
+    await build();
+  }
+  async function readTurn() {
+    try {
+      video.pause();
+      const a = +$("spinStart").value,
+        b = +$("spinEnd").value;
+      if (!(a >= 0 && b - a >= 1 && b <= video.duration + 0.01))
+        throw Error("Select at least a second inside the video.");
+      state(true, "Reading the turn…");
+      const list = [];
+      for (let i = 0; i < 24; i++) {
+        await seek(video, a + ((b - a) * i) / 24 + 0.006, signal);
+        if (!valid()) return;
+        list.push(snap(video, 240));
+        text("spinStatus", "Reading angle " + (i + 1) + " of 24…");
+      }
+      await seek(video, a + 0.006, signal);
+      if (valid()) await decode(list);
+    } catch (e) {
+      fail(e);
+    }
+  }
+  async function openClip(file) {
+    isDemo = !file;
+    releaseVideo();
+    images = [];
+    frames = [];
+    result = mesh = null;
+    $("spinSource").width = 1;
+    text("spinCount", "");
+    text("spinScore", "");
+    $("spinTrim").hidden = true;
+    $("spinThreshold").value = 36;
+    $("spinDirection").value = $("spinAngle").value = "auto";
+    const caption = file?.name || "Practice camera · rendered video";
+    text("spinName", caption);
+    state(true, "Opening the video…");
+    try {
+      const blob =
+        file ||
+        (await fetch(globalThis.spinClip || "assets/spin.mp4", { signal }).then(
+          (r) => r.blob(),
+        ));
+      if (!valid()) return;
+      const src = (videoURL = URL.createObjectURL(blob));
+      await event(video, "loadeddata", () => (video.src = src), signal);
+      if (!valid()) return;
+      if (!Number.isFinite(video.duration) || video.duration < 1)
+        throw Error(
+          "Choose a saved video with at least one second of footage.",
+        );
+      $("spinTrim").hidden = false;
+      $("spinStart").value = 0;
+      $("spinEnd").value = video.duration.toFixed(3);
+      await readTurn();
+    } catch (e) {
+      fail(e);
+    }
+  }
+  slider.oninput = () => source(true);
+  for (const id of ["spinThreshold", "spinDirection", "spinAngle"])
+    $(id).oninput = () => {
+      source();
+      if (mesh) {
+        $("spinDownload").disabled = $("spinLink").disabled = true;
+        text("spinStatus", "Rebuild to apply the new settings.");
+      }
+    };
+  action("spinCut", readTurn);
+  action("spinRebuild", build);
+  action("spinLess", () => display.zoom(0.84));
+  action("spinMore", () => display.zoom(1.19));
+  action("spinReset", display.reset);
+  for (const id of ["plain", "painted"])
+    action(id, () => {
+      display.clay(id === "plain");
+      press($("plain"), id === "plain");
+      press($("painted"), id !== "plain");
+    });
+  action("spinDownload", () =>
+    download(
+      spinGLB(mesh, {
+        views: result.used,
+        elevation: result.angle,
+        outlineOverlap: result.overlap,
+        reverse: result.reverse,
+        center: result.center,
+      }),
+      "Object-scan.glb",
+    ),
+  );
+  action("spinAdd", () => $("spinFile").click());
+  $("spinFile").onchange = (e) => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (file) openClip(file);
+  };
+  action("spinExample", () => openClip());
+  action("spinLink", () => {
+    const record = { frames, ...options() };
+    if (guide) attach(record);
+    else start(record);
+  });
+  if (guide?.objectScan) {
+    const saved = guide.objectScan;
+    $("spinTrim").hidden = true;
+    text("spinName", guide.title + " · saved scan");
+    $("spinThreshold").value = saved.threshold;
+    $("spinDirection").value = saved.direction;
+    $("spinAngle").value = saved.elevation;
+    state(true, "Reading saved views…");
+    decode(saved.frames).catch(fail);
+  } else openClip();
+}

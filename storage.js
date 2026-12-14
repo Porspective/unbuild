@@ -117,6 +117,29 @@ export function parse(s) {
     );
     return x;
   });
+  let objectScan;
+  if (p.objectScan) {
+    const { frames, direction, threshold, elevation } = p.objectScan;
+    valid(
+      Array.isArray(frames) &&
+        frames.length >= 8 &&
+        frames.length <= 48 &&
+        frames.every(
+          (x) =>
+            typeof x === "string" &&
+            x.length < 200000 &&
+            /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x),
+        ),
+    );
+    valid(
+      ["auto", "forward", "reverse"].includes(direction) &&
+        Number.isInteger(threshold) &&
+        threshold >= 10 &&
+        threshold <= 110 &&
+        ["auto", "0", "6", "12", "18", "24", "30"].includes(elevation),
+    );
+    objectScan = { frames, direction, threshold, elevation };
+  }
   const steps = p.steps.map((x) => {
     valid(
       x &&
@@ -154,6 +177,7 @@ export function parse(s) {
   });
   return {
     id: uid(),
+    objectScan,
     credit: p.credit ? str(p.credit, 500) : undefined,
     times:
       Array.isArray(p.times) &&

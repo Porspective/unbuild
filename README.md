@@ -2,7 +2,18 @@
 
 Turn a teardown into a visual reassembly guide. Bring video, ordered photos or a camera. Keep the device in a fixed position and move your hands out of view between steps.
 
-[Analyze your own video](https://porspective.github.io/unbuild/#upload) · [Rotate the HP model](https://porspective.github.io/unbuild/#3d) · [Run a fresh video scan](https://porspective.github.io/unbuild/#scan) · [Open the workbench](https://porspective.github.io/unbuild/) · [Try a missing screw](https://porspective.github.io/unbuild/#missing-screw)
+[Scan an object in 3D](https://porspective.github.io/unbuild/#spin) · [Analyze your own video](https://porspective.github.io/unbuild/#upload) · [Rotate the HP model](https://porspective.github.io/unbuild/#3d) · [Run a fresh video scan](https://porspective.github.io/unbuild/#scan) · [Open the workbench](https://porspective.github.io/unbuild/) · [Try a missing screw](https://porspective.github.io/unbuild/#missing-screw)
+
+## Scan the assembled object
+
+Open **New teardown → Scan an object in 3D**. The practice camera is an original render. The app builds its mesh from the same video input you can use with your own object.
+
+1. Film one slow, even 360° turn before taking anything apart. Keep the whole object centered at the same distance, just above table height. Use a plain background in a different color and leave space around the object. A rotating stand with a fixed camera is easiest.
+2. Click **Choose video**. Drag to rotate, or use the arrow keys. Switch to **Shape** to see the geometry without the photo colors. Move the source slider to compare a view against the mesh.
+3. If your clip starts early or ends late, use **Adjust the scan** to set the start and end of a single turn. Change the threshold if the orange line misses the edge. Try the other direction if a detail appears on the wrong side.
+4. **Export GLB** saves the colored surface. **Start a teardown** keeps the scan with the steps you record next. For an existing project, choose **3D → Scan object in 3D**. Load your video and save it to the guide. A guide stores 24 small reference frames and the scan settings. Backups include those photos.
+
+This scan estimates a single outer surface from silhouettes. The step view still uses separate part outlines and estimated thicknesses. An intact object scan cannot establish how the pieces fit inside it. Deep recesses may fill in, level views can be mirrored, and uneven speed, clutter or a drifting camera can distort the shape. The scan has no physical scale.
 
 ## Try the example
 
@@ -32,6 +43,7 @@ Use **Reassemble** for reverse order. **Live** requests a camera, blends in the 
 The application is static HTML, CSS and JavaScript without runtime dependencies.
 
 - `scan.js` handles timing, border detection and scene selection. For short sequences without pauses, it tests signed image gradients for translation and compensates for median exposure shifts. A local contrast check preserves small changes. When motion prevents a reliable comparison, it ranks frames within time windows by detail and stability. Match paused view compares a coarse grid around the frame perimeter. This mode needs one reference chosen by the user.
+- `hull.js` estimates a turn direction and camera elevation from silhouette overlap, intersects the silhouettes in a 104³ grid, cleans ambiguous voxel joins and extracts a surface net. Vertex colors come from visible source views weighted by the surface normal. `scan-worker.js` runs the calculation off the main thread on the site. `spin-mesh.js` renders the triangles and exports them as indexed glTF with vertex colors.
 - `vision.js` groups low-motion intervals and splits isolated small changes. It matches textured points and estimates a similarity transform with outlier rejection. A separate change mask groups connected regions, handles hollow shapes and searches for repeated texture. Candidate locations and part quantities are separate estimates.
 - Long-video analysis compares regional changes in both directions, estimates the camera background from the temporal median of the frame margins and checks whether apparent new pixels vanish between geometrically aligned endpoints. The filter can skip real intermediate states when those states are short or occluded.
 - `geometry.js` fits density-connected change contours around pins, forms convex hulls and uses separating axes to stack overlapping pieces. `model.js` projects the resulting prisms with an orthographic camera. `glb.js` writes textured triangles into binary glTF 2.0. The estimated geometry is intended for part placement. It is unsuitable for measurement or fabrication.
@@ -48,4 +60,4 @@ Serve the directory with `python3 -m http.server 8080 --bind 127.0.0.1` and open
 
 The HP material in `assets/pavilion/` comes from LaptopMedia, [HP Pavilion Gaming 15 2019 – disassembly and upgrade options](https://www.youtube.com/watch?v=JLcZh7dCcSM), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The [Wikimedia Commons copy](https://commons.wikimedia.org/wiki/File:HP_Pavilion_Gaming_15_2019_-_disassembly_and_upgrade_options.webm) records the source and license review. The excerpt runs from 00:05 to 02:39. The six short clips were trimmed, muted and resized. The seven stills were selected, rectified and used as textures. No endorsement is implied.
 
-The macro pad, its stills and its clip were created for this project. Archivo is distributed under the SIL Open Font License in `assets/OFL-Archivo.txt`.
+The macro pad and the camera spin in `assets/spin.mp4` are original renders made for this project. Archivo is distributed under the SIL Open Font License in `assets/OFL-Archivo.txt`.

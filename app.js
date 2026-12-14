@@ -1,3 +1,4 @@
+import { spinStudio } from "./spin.js";
 import { model } from "./model.js";
 import { pavilion, isExample } from "./pavilion.js";
 import {
@@ -24,7 +25,7 @@ import { clamp, sample, similar, compare, apply } from "./vision.js";
 for (const i of document.querySelectorAll("[data-i]"))
   i.innerHTML = icon(i.dataset.i);
 const cam = liveCamera(),
-  input = capture(open),
+  input = capture(open, () => startSpin(false)),
   c = $("surface"),
   g = c.getContext("2d");
 let p,
@@ -180,6 +181,7 @@ async function refresh(mode = "goal") {
   view(mode);
   press($("pins"), pins);
   text("title", p.title);
+  $("scanReference").hidden = !p.objectScan;
   $("footnote").hidden = !p.credit;
   text("footnote", p.credit || "");
   $("title").title = p.title;
@@ -549,6 +551,29 @@ action("rename", () => {
     refresh();
   });
 });
+function startSpin(current) {
+  stopLive();
+  const guide = current ? p : null;
+  spinStudio(
+    guide,
+    (record) => {
+      if (p !== guide) return;
+      p.objectScan = record;
+      $("scanReference").hidden = false;
+      persist();
+      close();
+      $("model").click();
+    },
+    (record) => {
+      capture(
+        (project, film) => open({ ...project, objectScan: record }, film),
+        null,
+        true,
+      ).welcome();
+    },
+  );
+}
+action("scanReference", () => startSpin(true));
 action("model", () => {
   if (!p) return;
   stopLive();
@@ -562,6 +587,7 @@ action("model", () => {
       refresh();
     },
     activeFilm,
+    () => startSpin(true),
   );
 });
 action("new", () => {
@@ -819,6 +845,7 @@ async function start() {
       history.replaceState(null, "", location.pathname + location.search);
   } else open(old || demo());
   if (location.hash === "#upload") input.welcome();
+  if (location.hash === "#spin") startSpin(false);
 }
 start();
 

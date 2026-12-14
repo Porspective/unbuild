@@ -245,3 +245,79 @@ test("small camera shifts and exposure changes are separated from teardown chang
     [0, 1, 2, 3, 4, 5],
   );
 });
+
+import { prepare, buildScan } from "./hull.js";
+import { spinGLB } from "./spin-mesh.js";
+
+const orbitFrames = frames(
+  160,
+  160,
+  "assets/spin.mp4",
+  "select='not(mod(n,3))',setpts=N/6/TB,",
+);
+test("an orbit reconstructs a closed colored mesh with the correct camera height", async () => {
+  assert.equal(orbitFrames.length, 24);
+  const { mesh, angle, overlap } = buildScan(orbitFrames);
+  assert.equal(angle, 12);
+  assert.ok(overlap > 0.87);
+  const { pos, indices, normal, rgb } = mesh;
+  assert.ok(pos.length > 3000 && indices.length > 9000);
+  assert.ok(pos.every(Number.isFinite) && normal.every(Number.isFinite));
+  assert.ok(rgb.some((c) => c > 150));
+  // Every undirected edge must meet exactly two faces with opposite winding.
+  const edges = new Map(),
+    n = pos.length / 3;
+  for (let i = 0; i < indices.length; i += 3)
+    for (let j = 0; j < 3; j++) {
+      const a = indices[i + j],
+        b = indices[i + ((j + 1) % 3)];
+      assert.ok(a !== b && a < n && b < n);
+      const key = Math.min(a, b) * n + Math.max(a, b);
+      const prev = edges.get(key);
+      if (prev === undefined) edges.set(key, a < b ? 1 : -1);
+      else {
+        assert.equal(prev, a < b ? -1 : 1);
+        edges.set(key, 0);
+      }
+    }
+  assert.ok(Array.from(edges.values()).every((v) => v === 0));
+  const bytes = Buffer.from(await spinGLB(mesh, {}).arrayBuffer());
+  assert.equal(bytes.readUInt32LE(8), bytes.length);
+  const doc = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)));
+  assert.equal(doc.accessors[0].count, pos.length / 3);
+  assert.equal(doc.accessors[3].count, indices.length);
+  assert.ok(
+    doc.accessors[0].min.every((lo, i) => doc.accessors[0].max[i] - lo > 0.25),
+  );
+});
+test("an orbit needs distinct views and a separable foreground", () => {
+  assert.throws(() => prepare(Array(24).fill(orbitFrames[0])), /same/);
+  assert.throws(
+    () =>
+      prepare(Array(24).fill(picture(Buffer.alloc(160 * 160 * 4), 160, 160))),
+    /separate/,
+  );
+  assert.throws(() => prepare(orbitFrames.slice(0, 2)), /8 to 48/);
+});
+test("guide import preserves scan controls, rejects foreign image URLs and invalid settings", () => {
+  const frames = Array(24).fill("data:image/jpeg;base64,AAAA");
+  const objectScan = {
+    frames,
+    direction: "reverse",
+    elevation: "12",
+    threshold: 31,
+  };
+  const pack = () =>
+    JSON.stringify({
+      ...demo(),
+      shots: frames.slice(0, 6),
+      format: "unbuild-1",
+      objectScan,
+    });
+  assert.deepEqual(parse(pack()).objectScan, objectScan);
+  objectScan.threshold = -3;
+  assert.throws(() => parse(pack()));
+  objectScan.threshold = 31;
+  objectScan.frames[0] = "https://example.org/bad.jpg";
+  assert.throws(() => parse(pack()));
+});

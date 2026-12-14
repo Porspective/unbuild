@@ -2,6 +2,36 @@
 
 December 14, 2026 · Chrome desktop, macOS
 
+## 3D object scans
+
+The [practice camera](https://porspective.github.io/unbuild/#spin) starts with a rendered 72-frame video. In Chrome it produced a 59,128-triangle colored mesh from 24 frames. It contains no source mesh or camera-specific reconstruction rules. Turn off the colors with **Shape**. Download the GLB and run `node check-spin.mjs Object-scan.glb` with FFmpeg on PATH. The script projects the exported triangles back onto the other 48 views. The practice camera averaged 98.0% silhouette intersection over union in this check.
+
+### Real objects
+
+I used 14 objects from Columbia's [COIL-100](https://www.cs.columbia.edu/CAVE/software/softlib/coil-100.php) in private tests. Each 12-second input was made from 72 actual turntable photographs in five-degree order, encoded at 6 fps in H.264. The photographs, test videos and derived models are excluded from the repository.
+
+Chrome accepted 12 sequences and rejected two for poor agreement. The accepted meshes averaged **85.7% silhouette overlap** across 576 withheld views. Each object contributed 48 images. These poses are adjacent to the views used for reconstruction and use the same foreground segmentation. The test does not establish depth accuracy, internal geometry, physical dimensions or general success with handheld video.
+
+| COIL object | Mean held-out IoU | Weakest angle |
+|---|---:|---:|
+| 12 | 96.5% | 92.8% |
+| 60 | 81.6% | 59.6% |
+| 51 | 89.8% | 86.3% |
+| 14 | 92.0% | 81.8% |
+| 24 | 98.0% | 96.0% |
+| 66 | 90.8% | 81.4% |
+| 96 | 74.2% | 40.9% |
+| 9 | 92.5% | 85.3% |
+| 3 | 75.5% | 50.5% |
+| 42 | 71.0% | 38.7% |
+| 57 | 80.2% | 56.3% |
+| 74 | 85.9% | 74.1% |
+| 5, 68 | Rejected | No mesh |
+
+Use `node check-spin.mjs Object-scan.glb input.mp4` for the same comparison on a square 72-frame turn with the default settings. The app's own overlap indicator uses the input views at lower resolution. The separate comparison above rasterizes the final exported mesh against the withheld views at 128 × 128.
+
+The camera and three COIL exports (12, 60 and 66) imported into Blender 5.2 with vertex colors, positive signed volume and zero non-manifold edges. A save, backup, import and re-export of a practice scan gave a byte-identical GLB in Chrome. A static input was rejected. Phone-width layouts were tested in desktop Chrome. Physical phone capture and arbitrary handheld trajectories remain unverified.
+
 ## How to reproduce the main test
 
 1. [Open a fresh scan](https://porspective.github.io/unbuild/#scan). Leave the full interval and grouping enabled. The bundled source is the continuous working section of [LaptopMedia’s HP Pavilion video](https://www.youtube.com/watch?v=JLcZh7dCcSM&t=5s), starting five seconds into the original. See [credits](README.md#credits).

@@ -19,7 +19,7 @@ import {
 } from "./common.js";
 import { uid, parse } from "./storage.js";
 const LIMIT = 80;
-function event(el, type, trigger, signal) {
+export function event(el, type, trigger, signal) {
   return new Promise((resolve, reject) => {
     const finish = (e) => {
       clearTimeout(timer);
@@ -42,7 +42,7 @@ function event(el, type, trigger, signal) {
     trigger();
   });
 }
-async function seek(v, t, signal) {
+export async function seek(v, t, signal) {
   signal.throwIfAborted();
   t = clamp(t, 0, v.duration - 0.01);
   if (Math.abs(v.currentTime - t) < 0.002 && !v.seeking && v.readyState >= 2)
@@ -60,7 +60,7 @@ const choice = (id, i, a, b) =>
   "</b><small>" +
   b +
   "</small></span></button>";
-export function capture(open) {
+export function capture(open, orbit, hasScan = false) {
   let crop = null,
     approximate = false,
     cached = null;
@@ -111,13 +111,23 @@ export function capture(open) {
   function welcome() {
     isCurrent = show(
       "New teardown",
-      "<p>Choose a video of a teardown or assembly. A clear pause after each change gives the best results.</p>" +
+      (hasScan
+        ? "<p>Your 3D scan is ready. Add the teardown video or photos for that object to save them together.</p>"
+        : "<p>Choose a video of a teardown or assembly. A clear pause after each change gives the best results.</p>") +
         choice(
           "useVideo",
           "video",
           "Analyze a video",
           "MP4, MOV or WebM if supported by your browser.",
         ) +
+        (orbit
+          ? choice(
+              "useSpin",
+              "expand",
+              "Scan an object in 3D",
+              "Start with a full turn of the assembled object.",
+            )
+          : "") +
         choice(
           "useCamera",
           "camera",
@@ -174,6 +184,7 @@ export function capture(open) {
       }
     });
     const file = $("chooseFile");
+    if (orbit) action("useSpin", orbit);
     action("useVideo", () => {
       file.accept = "video/*";
       file.multiple = false;

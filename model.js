@@ -18,7 +18,7 @@ import { estimate, silhouette, stack, rectangle } from "./geometry.js";
 import { encodeModel } from "./glb.js";
 import { clip, isExample } from "./pavilion.js";
 
-export async function model(p, save, go, movie) {
+export async function model(p, save, go, movie, scanObject) {
   const sourceURL = movie ? URL.createObjectURL(movie) : null;
   let raf, observer, timer;
   const valid = show(
@@ -147,7 +147,9 @@ export async function model(p, save, go, movie) {
         .join("") +
       '</div><div id="description"></div><p id="evidence" class="minihelp"></p><div class="tools"><button id="outline" class="outline">Adjust shape</button><button id="jump" class="primary">Open step</button></div></section></div><div class="row modelbar"><label>Separation<input type="range" id="gap" min="0" max="120" value="93"></label><button class="outline" id="saveMesh">' +
       icon("save") +
-      ' Export GLB</button></div><p class="minihelp">Drag to rotate. The model uses photographed surfaces and estimated thickness. Verify hidden connections and fasteners separately. The GLB includes visible photo textures.</p>' +
+      ' Export GLB</button><button class="outline" id="objectScan">' +
+      (p.objectScan ? "View object scan" : "Scan object in 3D") +
+      '</button></div><p class="minihelp">Drag to rotate. The model uses photographed surfaces and estimated thickness. Verify hidden connections and fasteners separately. The GLB includes visible photo textures.</p>' +
       (real
         ? '<p class="minihelp"><a href="https://www.youtube.com/watch?v=JLcZh7dCcSM" target="_blank" rel="noopener">LaptopMedia · HP Pavilion Gaming 15 (2019)</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a> · Selected clips and perspective-corrected frames. Six major parts, reviewed by hand.</p>'
         : "") +
@@ -427,6 +429,7 @@ export async function model(p, save, go, movie) {
       );
       draw();
     };
+    action("objectScan", scanObject);
     action("saveMesh", () => {
       stop();
       try {

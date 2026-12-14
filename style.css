@@ -1527,3 +1527,241 @@ dialog.modelDialog {
 #body .tile img {
   object-fit: contain;
 }
+dialog.spinDialog {
+  width: min(1040px, 96vw);
+}
+.spinDialog #body {
+  gap: 12px;
+}
+.spinTop,
+.spinFoot,
+.spinSettings {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.spinTop > div:first-child,
+.spinFoot > div:first-child {
+  flex: 1 1 260px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.spinTop b {
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+.spinNote,
+#spinScore,
+#spinNext small {
+  font-size: 13px;
+  color: var(--soft);
+  margin: 3px 0;
+  line-height: 1.4;
+}
+.spinSplit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 212px;
+  gap: 17px;
+}
+.spinBoard {
+  display: grid;
+  position: relative;
+  min-height: 330px;
+  height: clamp(340px, 49dvh, 560px);
+  background:
+    radial-gradient(circle, #9aa39b55 0.8px, transparent 1px) 0 0/18px 18px,
+    linear-gradient(150deg, #f5f5ee, #dce2dc);
+  border-radius: 13px;
+  overflow: hidden;
+}
+#body #spinMesh {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  position: absolute;
+  touch-action: none;
+  cursor: grab;
+  background: none;
+}
+#body #spinMesh:active {
+  cursor: grabbing;
+}
+#spinModes,
+#spinZoom {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: #fffefafa;
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+  padding: 3px;
+}
+#spinModes {
+  top: 12px;
+  left: 12px;
+}
+#spinZoom {
+  bottom: 12px;
+  right: 12px;
+}
+#body #spinModes button,
+#body #spinZoom button {
+  min-height: 34px;
+  min-width: 33px;
+  font-size: 13px;
+  padding: 0 10px;
+}
+#spinModes button[aria-pressed="true"] {
+  color: white;
+  background: var(--ink);
+}
+#spinMessage {
+  place-self: center;
+  font-weight: 650;
+  max-width: 80%;
+  text-align: center;
+}
+.spinSide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  align-content: center;
+}
+#spinCount {
+  font: 12px var(--mono);
+}
+#body #spinSource {
+  width: 100%;
+  height: 185px;
+  object-fit: contain;
+  cursor: default;
+  background: #202823;
+  border-radius: 10px;
+}
+#spinFrame,
+#spinThreshold {
+  width: 100%;
+  accent-color: var(--accent);
+  margin: 0;
+}
+#spinAdjust {
+  border-bottom: 1px solid var(--rule);
+  padding: 3px 0 12px;
+}
+#spinAdjust summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 650;
+  font-size: 14px;
+}
+.spinSettings {
+  align-items: flex-end;
+  justify-content: flex-start;
+  margin-top: 12px;
+}
+.spinSettings label {
+  display: grid;
+  gap: 3px;
+  font-size: 13px;
+  min-width: 95px;
+  flex: 1;
+}
+.spinSettings select {
+  padding: 9px;
+  border-radius: 8px;
+  border: 1px solid var(--rule);
+  background: white;
+  height: 44px;
+}
+#spinThreshold {
+  height: 43px;
+}
+#body #spinVideo {
+  display: block;
+  width: 100%;
+  max-height: 28dvh;
+  background: #1c2427;
+  margin-top: 14px;
+  border-radius: 9px;
+}
+#spinNext {
+  max-width: 240px;
+  display: grid;
+  gap: 3px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+#spinError {
+  padding: 10px 13px;
+  background: #fff0df;
+  color: #773216;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.modelbar {
+  flex-wrap: wrap;
+}
+@media (max-width: 730px) {
+  .spinDialog #body {
+    padding: 12px;
+    gap: 11px;
+  }
+  .spinDialog .modalTitle {
+    padding: 9px 14px;
+  }
+  .spinSplit {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .spinBoard {
+    height: clamp(270px, 42dvh, 390px);
+    min-height: 0;
+  }
+  .spinTop {
+    gap: 6px;
+  }
+  .spinTop .tools {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .spinSide {
+    grid-template-columns: 30% minmax(0, 1fr);
+    align-items: center;
+    gap: 2px 12px;
+  }
+  #body #spinSource {
+    grid-row: 1/5;
+    height: 100px;
+  }
+  #spinFrame {
+    height: 24px;
+  }
+  #spinScore {
+    font-size: 12px;
+  }
+  .spinSide .row {
+    font-size: 13px;
+  }
+  #spinNext {
+    max-width: none;
+    width: 100%;
+  }
+  #spinModes {
+    top: 6px;
+    left: 6px;
+  }
+  #spinZoom {
+    bottom: 6px;
+    right: 6px;
+  }
+}
+#scanReference {
+  display: flex;
+  width: 100%;
+  margin: 12px 0 0;
+  background: var(--lite);
+  white-space: normal;
+}
