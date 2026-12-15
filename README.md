@@ -4,6 +4,18 @@
 
 Start with a model number, a clear photo of a label or a short video. Images and label text stay in your browser. Check the product and revision before opening the instructions. If the product is missing, record your own steps with a camera, video or ordered photos.
 
+## Take a photo of a controller or earbuds
+
+Choose **Use camera** in [Find your product](https://porspective.github.io/unbuild/#find). Center one item, fill the frame and tap **Identify product**. You can also choose a saved photo. The app looks for printed model numbers and compares the picture with reference views on your device. A family match opens a rotatable preview. Confirm the version on the label or in Bluetooth settings to get the right steps. Choose **Other** if the version is missing.
+
+| Guide | Coverage |
+| --- | --- |
+| Xbox [1914](https://porspective.github.io/unbuild/#cad/xbox) and [1708](https://porspective.github.io/unbuild/#cad/xbox-one) | Outer housing, side panels, batteries and five fasteners. The connected inner assembly stays together. |
+| [DualSense CFI-ZCT1W](https://porspective.github.io/unbuild/#cad/dualsense) | Trim, L1 and R1, two pairs of screws and rear shell. |
+| [AirPods Pro](https://porspective.github.io/unbuild/#cad/airpods) and [AirPods 3](https://porspective.github.io/unbuild/#cad/airpods-3) | Earbuds, charging case and removable tips on Pro only. Follow [Apple’s handling guidance](https://support.apple.com/en-us/guide/airpods/dev4744b22af/web) for sealed parts and battery service. |
+
+These five guides use original 3D illustrations. The photo selects a guide. It cannot measure hidden surfaces, identify every revision or verify the condition of your device. Use **Source** to check the physical procedure and attachment points before using tools. **Play** animates the groups in order. **Reassemble** reverses the steps.
+
 ## Search manufacturer CAD
 
 [Framework Laptop 13](https://porspective.github.io/unbuild/#cad/fw13) · [Desktop panels](https://porspective.github.io/unbuild/#cad/desktop) · [MacroPad](https://porspective.github.io/unbuild/#cad/5128) · [Pico enclosure](https://porspective.github.io/unbuild/#cad/6252)
@@ -23,7 +35,7 @@ For provenance, see [source details](assets/cad/README.md), [dependencies](vendo
 - **27 iPhone models.** Enter one of 116 [Apple A-numbers](https://support.apple.com/en-us/108044) or the model name for a repair manual. These entries only link to documentation.
 - **Other products.** Use the recording tools. A turntable scan estimates the visible surface. An illustrative exploded drawing cannot verify hidden parts.
 
-The finder checks up to four frames for local feature matches and readable labels. For uncertain images the hosted app can also compare a frame to examples from 13 Adafruit products using DINOv2 in a browser worker. The optional neural model and runtime download about 27 MB on first use. Similar examples are suggestions. Closely related housings can be visually indistinguishable. Confirm the product number.
+The finder checks up to four frames for local feature matches and readable labels. For uncertain images the hosted app can also compare a frame to examples from 13 Adafruit products and [52 controller, earbud and comparison views](assets/cad/everyday-sources.csv) using DINOv2 in a browser worker. The optional neural model and runtime download about 27 MB on first use. Similar examples are suggestions. Closely related housings can be visually indistinguishable. Confirm the product number.
 
 Keyboard photos by Ruiz Brothers / Adafruit, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Original assets [141496](https://learn.adafruit.com/assets/141496), [141499](https://learn.adafruit.com/assets/141499), [141524](https://learn.adafruit.com/assets/141524), [141525](https://learn.adafruit.com/assets/141525) and [141532](https://learn.adafruit.com/assets/141532). The original STEP file is not distributed here. See [worker dependencies](vendor/README.md).
 

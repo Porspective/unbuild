@@ -1,3 +1,4 @@
+import { products, illustrated, familyQuestions } from "./everyday.js";
 import { similar } from "./nearby.js";
 import { refreshCAD } from "./cad-search.js";
 import { getModel } from "./cad-loader.js";
@@ -55,11 +56,11 @@ export function finder({ scan, film, hp }, initial, originalFile) {
  <button class="outline" id="addProduct">${icon("image")} Photo or video</button>
  </div>
  <input hidden id="findFile" type="file" accept="image/*,video/*,.mov,.webm">
- <p class="findNote">For the closest match, show the label or enter the model number. Photos and videos stay on this device.</p>
+ <p class="findNote">Center one item and fill the frame. Try the model label for a closer match. Photos and video stay on this device.</p>
  </div>
  <div class="findList">
  <label for="findQuery">Brand, product or model number</label>
- <input id="findQuery" type="search" autocomplete="off" placeholder="Try Framework 13, Pico case or 5128">
+ <input id="findQuery" type="search" autocomplete="off" placeholder="Try Xbox, AirPods Pro or DualSense">
  <p id="findFeedback" role="status"></p>
  <div id="matches"></div>
  </div></div>
@@ -86,10 +87,9 @@ export function finder({ scan, film, hp }, initial, originalFile) {
   preview = $("findPreview");
   img.src = media("assets/products/k532.jpg");
   if (location.protocol !== "file:") {
-    img.src = "assets/cad/fw13.webp";
-    img.alt =
-      "Framework Laptop 13 CAD, shown with the external parts separated";
-    text("findTag", "Framework Laptop 13 · External parts");
+    img.src = "assets/cad/xbox.webp";
+    img.alt = "Xbox wireless controller in 3D";
+    text("findTag", "Xbox · 3D illustration");
   }
   function clearCamera() {
     stopCam();
@@ -168,7 +168,7 @@ export function finder({ scan, film, hp }, initial, originalFile) {
         ? items.length
           ? "Select your exact model."
           : "No match in this library."
-        : "Choose a guide or search the manufacturer CAD index.",
+        : "Choose a 3D guide or take a picture.",
     );
   }
   query.oninput = search;
@@ -221,7 +221,7 @@ export function finder({ scan, film, hp }, initial, originalFile) {
       result.hidden = true;
       $("finder").querySelector(".findGrid").hidden = false;
     });
-    if (d.src || d.packed) showCAD(d);
+    if (d.family || d.src || d.packed) showCAD(d);
     else if (d === laptop) {
       $("refBody").innerHTML =
         '<img class="guideLaptop" alt="LaptopMedia HP Pavilion example" src="' +
@@ -256,16 +256,20 @@ export function finder({ scan, film, hp }, initial, originalFile) {
           '<div class="cadReady"><p id="cadStats"></p><button class="primary" id="viewCAD">Open in 3D</button></div><p class="findNote" id="cadNote"></p><div id="cadSteps"></div>';
         text(
           "cadStats",
-          model.count +
-            " CAD bodies · " +
-            model.triangles.toLocaleString() +
-            " triangles",
+          d.family
+            ? model.steps.length + " illustrated groups · " + d.code
+            : model.count +
+                " CAD bodies · " +
+                model.triangles.toLocaleString() +
+                " triangles",
         );
         text(
           "cadNote",
-          guided
-            ? "Select a step to see it in 3D. Motion illustrates part placement. Check the linked instructions for fasteners and cables."
-            : "Inspect the original geometry. This file has no reviewed removal order.",
+          d.family
+            ? "Original illustration. Refer to the linked guide for exact attachment points."
+            : guided
+              ? "Select a step to see it in 3D. Motion illustrates part placement. Check the linked instructions for fasteners and cables."
+              : "Inspect the original geometry. This file has no reviewed removal order.",
         );
         let layer = guided ? 0 : -1,
           reverse = false;
@@ -445,6 +449,22 @@ export function finder({ scan, film, hp }, initial, originalFile) {
     c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
     return c;
   }
+  async function previewFamily(d) {
+    const options = products.filter((x) => x.family === d.family);
+    render(options, "Possible match. Check the model before continuing.");
+    await blueprint("catalog", null, null, {
+      id: d.id,
+      model: illustrated(d),
+      layer: -1,
+      preview: {
+        options,
+        question: familyQuestions[d.family],
+        select: (choice) => {
+          if (valid() && choice) openItem(choice);
+        },
+      },
+    });
+  }
   async function recognize(getFrame, n = 1) {
     lookup?.abort();
     lookup = new AbortController();
@@ -496,18 +516,24 @@ export function finder({ scan, film, hp }, initial, originalFile) {
         if (matches.size === 1) img.src = selected;
       }
       text("findTag", n === 1 ? "Your photo" : "Video frame");
-      if (
-        !matches.size &&
-        sample &&
-        location.protocol !== "file:" &&
-        typeof AbortSignal.any === "function"
-      ) {
+      if (matches.size === 1 && [...matches][0].family) {
+        const d = [...matches][0];
+        render([d], "Label match. Check the printed model.");
+        openItem(d);
+        return;
+      }
+      if (!matches.size && sample && location.protocol !== "file:") {
         status("No number found. Comparing shapes locally…");
-        const nearby = await similar(
-          sample,
-          AbortSignal.any([lookup.signal, AbortSignal.timeout(22000)]),
-        ).catch(() => []);
+        const timer = setTimeout(() => current.abort(), 30000),
+          current = lookup;
+        const nearby = await similar(sample, current.signal)
+          .catch(() => [])
+          .finally(() => clearTimeout(timer));
         if (!alive()) return;
+        if (nearby[0]?.family) {
+          await previewFamily(nearby[0]);
+          return;
+        }
         if (nearby.length) {
           img.src = sample.toDataURL("image/jpeg", 0.87);
           render(
@@ -601,7 +627,7 @@ export function finder({ scan, film, hp }, initial, originalFile) {
       await preview.play();
       if (id === ticket && valid()) {
         text("takeProduct", "Identify product");
-        text("findTag", "Show the model label");
+        text("findTag", "Center one product");
       }
     } catch (e) {
       if (id === ticket && valid()) {

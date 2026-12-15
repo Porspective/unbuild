@@ -11,9 +11,9 @@ export function blueprint(
 ) {
   if (document.getElementById("sheet")) return;
   const model = guide?.model,
-    steps = model?.steps ?? keyboardSteps;
+    steps = guide?.preview ? [] : (model?.steps ?? keyboardSteps);
   const source = model
-    ? { model }
+    ? { model, preview: !!guide.preview }
     : guide?.cad
       ? { cad: guide.cad }
       : dimensions(mesh);
@@ -54,14 +54,26 @@ export function blueprint(
     el("Type").replaceChildren(
       new Option(model?.name ?? "Adafruit 4×12 Ortho", type),
     );
+    if (guide.preview)
+      el("Type").replaceChildren(
+        new Option(
+          "Possible match · " +
+            { xbox: "Xbox", airpods: "AirPods", dualsense: "DualSense" }[
+              guide.id
+            ],
+          type,
+        ),
+      );
     el("Type").disabled = true;
-    dialog.querySelector(".bpTitle small").textContent = model
-      ? steps.length
-        ? "STEP · illustrated motion"
-        : "Inspect only · no repair sequence"
-      : guide.cad
-        ? "Original STEP · grouped"
-        : "Simplified · CAD dimensions";
+    dialog.querySelector(".bpTitle small").textContent = model?.illustration
+      ? "3D illustration"
+      : model
+        ? steps.length
+          ? "STEP · illustrated motion"
+          : "Inspect only · no repair sequence"
+        : guide.cad
+          ? "Original STEP · grouped"
+          : "Simplified · CAD dimensions";
   }
   if (model) {
     dialog.classList.add("cadSheet");
@@ -84,7 +96,39 @@ export function blueprint(
     drag,
     motion = false,
     dirty = false;
-  const s = { mode: "draft", labels: true };
+  const s = {
+    mode: model?.illustration ? "real" : "draft",
+    labels: !model?.illustration,
+  };
+  let confirmed;
+  if (guide?.preview) {
+    dialog.classList.add("identifySheet");
+    const panel = document.createElement("section");
+    panel.id = "checkVariant";
+    const desc = document.createElement("div"),
+      title = document.createElement("b"),
+      msg = document.createElement("p");
+    title.textContent = "Check your model";
+    msg.textContent = guide.preview.question;
+    desc.append(title, msg);
+    panel.append(desc);
+    for (const item of guide.preview.options) {
+      const b = document.createElement("button");
+      b.textContent = item.code;
+      b.dataset.confirm = item.id;
+      b.onclick = () => {
+        confirmed = item;
+        dialog.close();
+      };
+      panel.append(b);
+    }
+    const again = document.createElement("button");
+    again.textContent = "Other";
+    again.onclick = () => dialog.close();
+    panel.append(again);
+    dialog.querySelector("footer").before(panel);
+    el("Save").hidden = true;
+  }
   if (guide && steps.length) {
     dialog.classList.add("stepSheet");
     const strip = document.createElement("section");
@@ -133,8 +177,20 @@ export function blueprint(
   }
   function reset() {
     Object.assign(s, {
-      yaw: guide ? -0.47 : -1.025,
-      tilt: guide ? 0.49 : 0.31,
+      yaw: model?.illustration
+        ? guide?.preview
+          ? -0.28
+          : -0.63
+        : guide
+          ? -0.47
+          : -1.025,
+      tilt: model?.illustration
+        ? guide?.preview
+          ? 0.2
+          : 0.33
+        : guide
+          ? 0.49
+          : 0.31,
       zoom: 1,
       choice: -1,
       solo: false,
@@ -298,7 +354,7 @@ export function blueprint(
   function launch() {
     pause(true);
     reset();
-    s.t = 1;
+    s.t = guide?.preview ? 0 : 1;
     if (guide?.layer >= 0) s.choice = guide.layer;
     type = el("Type").value;
     if (view) {
@@ -442,7 +498,7 @@ export function blueprint(
         download(
           file,
           (model
-            ? "CAD-" + guide.id + "-"
+            ? (model.illustration ? "Illustration-" : "CAD-") + guide.id + "-"
             : guide
               ? guide.cad
                 ? "Imported-"
@@ -467,6 +523,7 @@ export function blueprint(
     observer.disconnect();
     view?.dispose();
     dialog.remove();
+    guide?.preview?.select(confirmed);
   };
   dialog.onkeydown = (e) => {
     e.stopPropagation();

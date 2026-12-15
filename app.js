@@ -1,3 +1,4 @@
+import { product } from "./everyday.js";
 import { byId } from "./cad-search.js";
 import { finder } from "./finder.js";
 import { keyboard } from "./catalog.js";
@@ -880,7 +881,9 @@ async function start() {
   )
     identifyProduct();
   if (location.hash.startsWith("#cad/"))
-    identifyProduct(byId(location.hash.slice(5)));
+    identifyProduct(
+      product(location.hash.slice(5)) ?? byId(location.hash.slice(5)),
+    );
   if (location.hash === "#keyboard") identifyProduct(keyboard);
   if (location.hash === "#upload") input.welcome();
   if (location.hash === "#spin") startSpin(false);

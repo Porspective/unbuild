@@ -802,3 +802,84 @@ test("Framework files have visible geometry, complete assignments and reversible
     }
   }
 });
+
+import { products, illustrated, everydayMatches } from "./everyday.js";
+import { classifyFamily } from "./nearby.js";
+test("Product labels distinguish controller revisions and ear tips", () => {
+  for (const [label, id] of Object.entries({
+    "Xbox model 1914": "xbox",
+    "Model 1708": "xbox-one",
+    "CFI-ZCT1W": "dualsense",
+    "Apple A2699": "airpods",
+    A2565: "airpods-3",
+  })) {
+    assert.deepEqual(
+      identify(label).map((d) => d.id),
+      [id],
+    );
+  }
+  for (const name of [
+    "AirPods Max",
+    "AirPods 4",
+    "Xbox Elite",
+    "Xbox 360",
+    "DualSense Edge",
+    "CFI-ZCT2W",
+    "Xbox Model 1697",
+    "A9999",
+    "Xbox One wired",
+    "AirPods Pro Max",
+  ]) {
+    assert.deepEqual(everydayMatches(name, true), [], name);
+  }
+  assert.equal(searchCatalog("xbox").length, 2);
+  assert.equal(identify("xbox").length, 0);
+});
+test("Pictures require a strong family consensus over lookalikes and existing CAD", () => {
+  const row = (id, x) => [id, [x, Math.sqrt(1 - x * x)]];
+  const q = [1, 0],
+    refs = [row("airpods", 0.8), row("airpods", 0.78), row("airpods", 0.71)];
+  assert.equal(classifyFamily(q, refs), "airpods");
+  assert.equal(classifyFamily(q, refs.slice(0, 1)), null);
+  assert.equal(classifyFamily(q, [...refs, row("other", 0.79)]), null);
+  assert.equal(classifyFamily(q, [...refs, row("xbox", 0.83)]), null);
+  assert.equal(classifyFamily(q, refs, [row("5128", 0.75)]), null);
+  assert.equal(
+    classifyFamily(
+      q,
+      refs.map(([, v]) => ["other", v]),
+    ),
+    null,
+  );
+  const index = JSON.parse(readFileSync("assets/cad/everyday.json"));
+  for (const [id, v] of index) {
+    assert.ok(["other", ...products.map((x) => x.family)].includes(id));
+    assert.equal(v.length, 384);
+    assert.ok(Math.abs(Math.hypot(...v) - 1) < 0.0001);
+  }
+});
+test("Each product has finite 3D geometry, motion and both instructions per group", () => {
+  for (const d of products) {
+    const model = illustrated(d),
+      { parts } = assembly("catalog", { model });
+    assert.deepEqual(
+      parts.map((p) => p.name),
+      model.steps.map((s) => s[1]),
+    );
+    for (const [i, p] of parts.entries()) {
+      assert.ok(p.group.children.length);
+      p.group.traverse((o) => {
+        if (o.isMesh)
+          assert.ok(
+            o.geometry.attributes.position.array.every(Number.isFinite),
+          );
+      });
+      assert.ok(positionAt(p, i / parts.length).length() < 1e-6);
+      assert.ok(
+        positionAt(p, (i + 1) / parts.length).distanceTo(p.offset) < 1e-6,
+      );
+      assert.ok(p.offset.length() > 0);
+      assert.ok(model.steps[i].slice(2).every((t) => t.length > 25));
+    }
+  }
+});

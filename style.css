@@ -3166,3 +3166,57 @@ dialog.lookupDialog {
 #matches > button:last-child:not(.matchItem) {
   margin-block: 8px;
 }
+#sheet.identifySheet[open] {
+  grid-template-rows: auto minmax(160px, 1fr) auto;
+}
+#sheet.identifySheet footer,
+#sheet.identifySheet .bpStamp,
+#sheet.identifySheet #bpLines,
+#sheet.identifySheet #bpSave {
+  display: none;
+}
+#checkVariant {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+  padding: 20px;
+}
+#checkVariant div {
+  flex: 1;
+}
+#checkVariant b {
+  color: var(--mark);
+}
+#checkVariant p {
+  margin: 4px 0 0;
+  color: var(--bright);
+  font-size: 14px;
+  line-height: 1.45;
+}
+#sheet #checkVariant button {
+  border: 1px solid var(--line);
+  padding: 0 18px;
+  white-space: nowrap;
+}
+#sheet #checkVariant button[data-confirm] {
+  background: var(--bright);
+  color: #102535;
+}
+@media (max-width: 740px) {
+  #checkVariant {
+    flex-wrap: wrap;
+    padding: 14px;
+    gap: 6px;
+  }
+  #checkVariant div {
+    flex-basis: 100%;
+    margin-bottom: 7px;
+  }
+  #sheet #checkVariant button {
+    flex: 1;
+    font-size: 13px;
+    padding: 0 8px;
+  }
+}

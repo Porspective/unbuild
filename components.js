@@ -1,3 +1,4 @@
+import { drawEveryday } from "./everyday-shapes.js";
 import { drawCatalog } from "./cad-layout.js";
 import { drawOrtho } from "./ortho.js";
 // Illustrative mechanical assemblies. Shapes and clearances are design
@@ -152,7 +153,7 @@ export function assembly(type, source) {
       z - d / 2 + e,
     );
   }
-  function ring(x, y, z, r, bore, d, m, rx = pi / 2) {
+  function ring(x, y, z, r, bore, d, m, rx = pi / 2, rz = 0) {
     const a = d / 2,
       t = Math.min(0.036, (r - bore) * 0.27, a * 0.42);
     const path = [
@@ -175,7 +176,7 @@ export function assembly(type, source) {
       x,
       y,
       z,
-      0,
+      rz,
       rx,
     );
   }
@@ -256,11 +257,18 @@ export function assembly(type, source) {
   }
   if (type === "catalog") {
     root.name = source.model.name;
-    drawCatalog({ begin, place, T }, source.model);
+    if (source.model.illustration)
+      drawEveryday(
+        { T, begin, place, box, disc, plate, ring, chip },
+        source.model,
+      );
+    else drawCatalog({ begin, place, T }, source.model);
     if (source.model.steps.length)
       parts.forEach((p, index) => (p.stage = { index, total: parts.length }));
     for (const part of parts)
-      part.group.userData.origin = "Manufacturer STEP · grouped for viewing";
+      part.group.userData.origin = source.model.illustration
+        ? "Illustrative model · placement only"
+        : "Manufacturer STEP · grouped for viewing";
   } else if (type === "ortho") {
     root.name = "4x12 Ortho";
     drawOrtho({ begin, box, place, T }, source?.cad);

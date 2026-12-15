@@ -2,6 +2,23 @@
 
 December 14, 2026 · Chrome desktop, macOS
 
+## Controller and earbud photos
+
+In local Chrome at a 390 × 844 viewport, the photo picker processed 85 public photos. The result counted here is the first suggested family in the 3D preview, before any model confirmation. The image files were separate from the [52 reference views](assets/cad/everyday-sources.csv). The first 57 pictures helped tune the thresholds. A further 28 included outdoor shots, tabletop views and other products. These are development checks on selected photos. They do not measure real-world accuracy or exact revision identification.
+
+| Subject | Initial batch | Additional batch | Total correct family or rejection |
+| --- | ---: | ---: | ---: |
+| Xbox | 11/11 | 4/4 | 15/15 |
+| AirPods | 16/18 | 5/6 | 21/24 |
+| DualSense | 10/10 | 10/11 | 20/21 |
+| Other products left without a controller or AirPods match | 18/18 | 7/7 | 25/25 |
+
+The first run left five target photographs unmatched. A center crop recovered none. After adjusting the agreement threshold, all five misses and all 25 comparison products were retested. One additional pair of earbuds matched. Three AirPods photos and one side view of a DualSense remained unmatched. The other products included similar earbuds and controllers. Lookalikes outside this sample can still yield wrong previews. The 60 target images include family members without individual repair guides.
+
+The classifier compares normalized embeddings to the closest view and the mean of the three closest views per family. A candidate must beat competing families, the negative examples and the existing CAD index. A visual match prompts for a model before instructions. A recognized label can open a guide directly.
+
+A simulated Chrome camera using a controller photo opened the Xbox preview, released the stream, and reached the 1708 guide after selection. All five guides were checked in Studio and Blueprint, including manual forward and reverse navigation. 45 automated tests passed. No physical devices were opened. A phone camera and mobile Safari remain untested.
+
 ## Manufacturer lookup and playback
 
 42 Node tests passed. In Chrome, 26 product lookups opened models.

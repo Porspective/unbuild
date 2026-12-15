@@ -1,3 +1,4 @@
+import { illustrated } from "./everyday.js";
 import { layout } from "./cad-layout.js";
 import { readStep } from "./guide-steps.js";
 export async function verifyBlob(data, d) {
@@ -47,6 +48,7 @@ export function checkMeshes(items) {
   return count;
 }
 export async function getModel(d, signal, progress) {
+  if (d.family) return illustrated(d);
   if (d.size > 24000000)
     throw Error(
       "This model exceeds the 24 MB in-browser import limit. Use Original STEP.",

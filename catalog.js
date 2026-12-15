@@ -1,3 +1,4 @@
+import { products, everydayMatches } from "./everyday.js";
 import { identifyCAD, searchCAD, byId, fw13 } from "./cad-search.js";
 // Apple publishes product codes by region. See https://support.apple.com/en-us/108044
 export const phones = [
@@ -95,15 +96,19 @@ export function identify(raw) {
   )
     add(keyboard);
   if (/pavilion gaming 15|\b15\s?dk\d{4}\w*\b/.test(q)) add(laptop);
+  everydayMatches(raw).forEach(add);
   identifyCAD(raw).forEach(add);
   return matches;
 }
 export function searchCatalog(raw) {
   const q = norm(raw);
+  const choices = everydayMatches(raw, true);
+  if (choices.length) return choices;
   const exact = identify(raw);
   if (exact.length) return exact;
   if (!q)
     return [
+      ...products.slice(0, 3),
       fw13,
       byId("5128"),
       byId("desktop"),

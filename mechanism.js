@@ -100,6 +100,9 @@ export function renderAssembly(canvas, type, source) {
   const key = new T.DirectionalLight(0xa8dfff, 1.83);
   key.position.set(6, 3, -5);
   scene.add(root, lamp, key, new T.HemisphereLight(0xe5f7ff, 0x969bb4, 1.36));
+  if (source?.model?.illustration) {
+    materials.ink.color.setHex(0xb9c3d0);
+  }
   let environment;
   const plates = {},
     highlight = drafting(0xf98532),
@@ -161,7 +164,7 @@ export function renderAssembly(canvas, type, source) {
       ),
     );
     renderer.setSize(width, height, false);
-    roll = height > width * 1.14 ? -0.91 : 0;
+    roll = !source?.preview && height > width * 1.14 ? -0.91 : 0;
   }
   function paint({ t, yaw, tilt, zoom, mode, choice, solo, labels }) {
     const draft = mode === "draft";
