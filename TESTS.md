@@ -2,6 +2,16 @@
 
 December 14, 2026 · Chrome desktop, macOS
 
+## Manufacturer lookup and playback
+
+42 Node tests passed. In Chrome, 26 product lookups opened models.
+
+- The guided set included the Framework Laptop 13 exterior, the Framework Desktop top and right panels, and Adafruit 2230, 5128, 5981, 5998, 6057, 6114, 6124, 6126, 6241, 6252, 6299, 6301 and 6425. Checked the part index and the presence of text for every step in both directions. The laptop also completed animated playback through groups 1–5 and 5–1, returning to the assembled state. A narrow viewport and animated GLB download were exercised.
+- Framework’s printable case opened for inspection. Ten additional Adafruit STEP files were sampled using Python random.Random(42) from files below 8 MB after setting aside the planned checks. Product IDs were 5579, 2130, 1304, 5964, 3386, 3221, 3101, 2348, 5953 and 2010. All ten rendered and had no repair steps. This sample is drawn from a supported supplier. It cannot estimate coverage across brands.
+- Typed searches for Dyson V15 Detect, Sony WH-1000XM5 and Nintendo Switch OLED returned no supported product. A simulated label with Adafruit PID 5128 resolved to the kit. An Acer teardown image produced no match. No physical device was taken apart or rebuilt.
+- The recognition experiment used 90 [manufacturer photos](assets/cad/references.csv) of 13 products. The neural index used 64 reference views. For the 26 other views, 13 included the correct product in the first three similar examples. None passed the stricter direct feature match. The first 13 evaluation views informed tuning, so this is a development result. The 13 additional photos included 6 correct shortlists. The original feature matcher confused two white cases. After tightening, those two show alternatives only. With changed scale, brightness and rotation, 29 of 39 reference photos triggered a correct direct match. Those are repeat views.
+- The initial WebAssembly conversion of the desktop case returned 329 empty entries. Native Open CASCADE produced 319 solids and 603,248 triangles. The viewer now rejects empty geometry. Reported counts measure surfaces, not serviceable components.
+
 ## Product lookup and keyboard guide
 
 All 39 Node checks passed. The catalog check resolves 27 phone names and 116 regional identifiers to the expected manual IDs. This checks the internal mapping only. Apple rate-limited a bulk check of external links.

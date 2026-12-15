@@ -4,14 +4,26 @@
 
 Start with a model number, a clear photo of a label or a short video. Images and label text stay in your browser. Check the product and revision before opening the instructions. If the product is missing, record your own steps with a camera, video or ordered photos.
 
-## What's in the library
+## Search manufacturer CAD
+
+[Framework Laptop 13](https://porspective.github.io/unbuild/#cad/fw13) · [Desktop panels](https://porspective.github.io/unbuild/#cad/desktop) · [MacroPad](https://porspective.github.io/unbuild/#cad/5128) · [Pico enclosure](https://porspective.github.io/unbuild/#cad/6252)
+
+Search by product name, Adafruit product number or product URL. Select the exact revision to fetch the model. Choose **Play** to run the current direction one group at a time. **Reassemble** starts the reverse guide. Select a part to inspect it, use **Isolate** for detail, or follow **Source** to the original documentation.
+
+The search includes 491 STEP files indexed from Adafruit, three converted Framework models and the original product library. A miss on a typed search triggers one check per session for additions to Adafruit’s public Git tree. Search terms and pictures stay local. Selecting an external file requests its URL from GitHub. Each downloaded STEP must match the indexed length and Git blob ID. The in-browser STEP importer caps downloads at 24 MB and checks mesh integrity before rendering. Large models and failed imports retain a source link.
+
+15 additional assemblies have manually mapped directions based on manufacturer notes. Some cover only external parts or a case. Assembly-only sources have inferred removal steps. The animation shows relative placement, not exact trajectories. Never use a CAD body count as a count of removable parts. Inspection-only models have no instructions. For unknown products you can search iFixit or record your own guide. No universal web search or automatic repair procedure generation is implied.
+
+For provenance, see [source details](assets/cad/README.md), [dependencies](vendor/README.md) and [test results](TESTS.md). To rebuild the metadata run `node tools/index-cad.mjs`. Check new revisions against the group definitions before publishing changes.
+
+## Original guides
 
 - **Adafruit 4×12 Ortho.** Select Explore in 3D and step through eight groups in either direction. The immediate drawing uses simplified shapes and dimensions from the [Ruiz Brothers’ design](https://learn.adafruit.com/4x12-ortho-mechanical-keyboard/cad-files). For the source geometry, extract `4x12 Ortho Keyboard.step` from their CAD download and load it on the guide page. The browser checks the file hash and mesh layout before using the step mapping. The [assembly photos](https://learn.adafruit.com/4x12-ortho-mechanical-keyboard/wiring-assembly) cover the actual hardware and wiring. The suggested removal order is inferred. The model omits screws and wires.
 - **HP Pavilion Gaming 15.** Compare six reviewed removals from a filmed example. Confirm the full product number separately.
-- **27 iPhone models.** Enter one of 116 [Apple A-numbers](https://support.apple.com/en-us/108044) or the model name for a repair manual. Framework Laptop 13 links to manufacturer guides and external CAD. These entries only link to documentation.
+- **27 iPhone models.** Enter one of 116 [Apple A-numbers](https://support.apple.com/en-us/108044) or the model name for a repair manual. These entries only link to documentation.
 - **Other products.** Use the recording tools. A turntable scan estimates the visible surface. An illustrative exploded drawing cannot verify hidden parts.
 
-The finder checks up to four frames for local image features and readable labels. It compares patches at three scales and checks whether their relative positions agree. Only the keyboard and laptop have reference photographs. The video scanner also offers a guide when it recognizes one of them. This small catalog can miss a different angle or a partially hidden object.
+The finder checks up to four frames for local feature matches and readable labels. For uncertain images the hosted app can also compare a frame to examples from 13 Adafruit products using DINOv2 in a browser worker. The optional neural model and runtime download about 27 MB on first use. Similar examples are suggestions. Closely related housings can be visually indistinguishable. Confirm the product number.
 
 Keyboard photos by Ruiz Brothers / Adafruit, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Original assets [141496](https://learn.adafruit.com/assets/141496), [141499](https://learn.adafruit.com/assets/141499), [141524](https://learn.adafruit.com/assets/141524), [141525](https://learn.adafruit.com/assets/141525) and [141532](https://learn.adafruit.com/assets/141532). The original STEP file is not distributed here. See [worker dependencies](vendor/README.md).
 

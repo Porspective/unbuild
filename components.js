@@ -1,3 +1,4 @@
+import { drawCatalog } from "./cad-layout.js";
 import { drawOrtho } from "./ortho.js";
 // Illustrative mechanical assemblies. Shapes and clearances are design
 // hypotheses in relative units, never repair measurements.
@@ -253,7 +254,14 @@ export function assembly(type, source) {
         "alloy",
       );
   }
-  if (type === "ortho") {
+  if (type === "catalog") {
+    root.name = source.model.name;
+    drawCatalog({ begin, place, T }, source.model);
+    if (source.model.steps.length)
+      parts.forEach((p, index) => (p.stage = { index, total: parts.length }));
+    for (const part of parts)
+      part.group.userData.origin = "Manufacturer STEP · grouped for viewing";
+  } else if (type === "ortho") {
     root.name = "4x12 Ortho";
     drawOrtho({ begin, box, place, T }, source?.cad);
     for (const part of parts)

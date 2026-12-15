@@ -1,3 +1,6 @@
+import { similar } from "./nearby.js";
+import { refreshCAD } from "./cad-search.js";
+import { getModel } from "./cad-loader.js";
 import {
   $,
   action,
@@ -27,8 +30,10 @@ export function finder({ scan, film, hp }, initial, originalFile) {
     { signal } = ctrl;
   let stream,
     ticket = 0,
+    lookup,
     cad = imported,
-    preview;
+    preview,
+    activeModel;
   function stopCam() {
     if (stream) stop(stream);
     stream = null;
@@ -50,22 +55,24 @@ export function finder({ scan, film, hp }, initial, originalFile) {
  <button class="outline" id="addProduct">${icon("image")} Photo or video</button>
  </div>
  <input hidden id="findFile" type="file" accept="image/*,video/*,.mov,.webm">
- <p class="findNote">Keep the model number in focus. Photos and video stay on this device.</p>
+ <p class="findNote">For the closest match, show the label or enter the model number. Photos and videos stay on this device.</p>
  </div>
  <div class="findList">
  <label for="findQuery">Brand, product or model number</label>
- <input id="findQuery" type="search" autocomplete="off" placeholder="Try A2846 or 4×12 Ortho">
+ <input id="findQuery" type="search" autocomplete="off" placeholder="Try Framework 13, Pico case or 5128">
  <p id="findFeedback" role="status"></p>
  <div id="matches"></div>
  </div></div>
  <div id="foundProduct" hidden></div>
  <footer class="findFoot"><b>Working from scratch?</b><button id="lookupScan">Scan in 3D</button><button id="lookupFilm">Analyze a teardown</button></footer>
- <small class="findCredit">Keyboard images by <a href="https://learn.adafruit.com/4x12-ortho-mechanical-keyboard" target="_blank" rel="noopener">Ruiz Brothers / Adafruit</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a></small>
+ <small class="findCredit">Framework models by <a href="https://github.com/FrameworkComputer" target="_blank" rel="noopener">Framework Computer Inc</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Converted to meshes. Keyboard images by <a href="https://learn.adafruit.com/4x12-ortho-mechanical-keyboard" target="_blank" rel="noopener">Ruiz Brothers / Adafruit</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a></small>
  </section>`,
     true,
     () => {
       ticket++;
       stopCam();
+      lookup?.abort();
+      activeModel?.abort();
       ctrl.abort();
       $("modal").classList.remove("lookupDialog");
     },
@@ -78,6 +85,12 @@ export function finder({ scan, film, hp }, initial, originalFile) {
     list = $("matches");
   preview = $("findPreview");
   img.src = media("assets/products/k532.jpg");
+  if (location.protocol !== "file:") {
+    img.src = "assets/cad/fw13.webp";
+    img.alt =
+      "Framework Laptop 13 CAD, shown with the external parts separated";
+    text("findTag", "Framework Laptop 13 · External parts");
+  }
   function clearCamera() {
     stopCam();
     preview.hidden = true;
@@ -104,6 +117,16 @@ export function finder({ scan, film, hp }, initial, originalFile) {
       b.onclick = () => openItem(d);
       list.append(b);
     }
+    if (!items.length && query.value.trim()) {
+      const more = document.createElement("a");
+      more.href =
+        "https://www.ifixit.com/Search?query=" +
+        encodeURIComponent(query.value.trim());
+      more.target = "_blank";
+      more.rel = "noopener noreferrer";
+      more.textContent = "Search iFixit for this model ↗";
+      list.append(more);
+    }
     if (!items.length) {
       const p = document.createElement("p");
       p.className = "findNote";
@@ -113,16 +136,39 @@ export function finder({ scan, film, hp }, initial, originalFile) {
     }
   }
   function search() {
+    lookup?.abort();
     ticket++;
     clearCamera();
     const items = searchCatalog(query.value);
+    const id = ticket;
+    if (
+      !items.length &&
+      query.value.trim().length > 2 &&
+      location.protocol !== "file:"
+    ) {
+      setTimeout(async () => {
+        if (id !== ticket || !valid()) return;
+        status("Checking the manufacturer’s latest CAD index…");
+        const online = await refreshCAD();
+        if (id !== ticket || !valid()) return;
+        const more = searchCatalog(query.value);
+        render(
+          more,
+          more.length
+            ? "Check the model revision."
+            : online
+              ? "No matching CAD in this library."
+              : "No local match. Latest CAD index unavailable.",
+        );
+      }, 550);
+    }
     render(
       items,
       query.value.trim()
         ? items.length
           ? "Select your exact model."
           : "No match in this library."
-        : "Try a guide or scan a label.",
+        : "Choose a guide or search the manufacturer CAD index.",
     );
   }
   query.oninput = search;
@@ -159,19 +205,24 @@ export function finder({ scan, film, hp }, initial, originalFile) {
         .map(
           ([label, url]) =>
             '<a href="' +
-            url +
+            escape(url) +
             '" target="_blank" rel="noopener noreferrer">' +
-            label +
+            escape(label) +
             " ↗</a>",
         )
         .join("") +
       '</div><section id="refBody"></section>';
     $("modal").scrollTop = 0;
     action("backFinder", () => {
+      activeModel?.abort();
+      ticket++;
+      $("refBody").replaceChildren();
+
       result.hidden = true;
       $("finder").querySelector(".findGrid").hidden = false;
     });
-    if (d === laptop) {
+    if (d.src || d.packed) showCAD(d);
+    else if (d === laptop) {
       $("refBody").innerHTML =
         '<img class="guideLaptop" alt="LaptopMedia HP Pavilion example" src="' +
         media(d.image) +
@@ -184,6 +235,99 @@ export function finder({ scan, film, hp }, initial, originalFile) {
     else
       $("refBody").innerHTML =
         '<p class="findNote">Manual lookup only. Check the model and revision in the linked documentation. You can add a recording of your own teardown below.</p>';
+  }
+  function showCAD(d) {
+    activeModel?.abort();
+    const ctrl = (activeModel = new AbortController());
+    const mine = ++ticket,
+      live = () => !ctrl.signal.aborted && valid() && mine === ticket;
+    const body = $("refBody");
+    body.innerHTML =
+      '<div class="cadProgress"><progress aria-label="Opening 3D model"></progress><p id="cadStatus" role="status"></p><button id="retryCAD" hidden>Retry</button></div>';
+    const tell = (msg) => {
+      if (live()) text("cadStatus", msg);
+    };
+    action("retryCAD", () => showCAD(d));
+    getModel(d, ctrl.signal, tell)
+      .then((model) => {
+        if (!live()) return;
+        const guided = !!model.steps.length;
+        body.innerHTML =
+          '<div class="cadReady"><p id="cadStats"></p><button class="primary" id="viewCAD">Open in 3D</button></div><p class="findNote" id="cadNote"></p><div id="cadSteps"></div>';
+        text(
+          "cadStats",
+          model.count +
+            " CAD bodies · " +
+            model.triangles.toLocaleString() +
+            " triangles",
+        );
+        text(
+          "cadNote",
+          guided
+            ? "Select a step to see it in 3D. Motion illustrates part placement. Check the linked instructions for fasteners and cables."
+            : "Inspect the original geometry. This file has no reviewed removal order.",
+        );
+        let layer = guided ? 0 : -1,
+          reverse = false;
+        const open = () =>
+          blueprint("catalog", null, null, {
+            id: d.id,
+            links: d.links,
+            model,
+            layer,
+            reverse,
+            change: (l, r) => {
+              layer = l;
+              reverse = r;
+              if (live()) paint();
+            },
+          });
+        function paint() {
+          const panel = $("cadSteps");
+          panel.replaceChildren();
+          if (!guided) return;
+          const flip = document.createElement("button");
+          flip.textContent = reverse ? "Show removal" : "Show assembly";
+          flip.onclick = () => {
+            reverse = !reverse;
+            layer = reverse ? model.steps.length - 1 : 0;
+            paint();
+          };
+          panel.append(flip);
+          for (const [i, name, off, on] of reverse
+            ? [...model.steps].reverse()
+            : model.steps) {
+            const b = document.createElement("button");
+            b.className = "partStep";
+            b.setAttribute("aria-pressed", String(layer === i));
+            b.innerHTML =
+              "<b>" +
+              escape(name) +
+              "</b><span>" +
+              escape(reverse ? on : off) +
+              "</span>";
+            b.onclick = () => {
+              layer = i;
+              paint();
+              open();
+            };
+            panel.append(b);
+          }
+        }
+        paint();
+        action("viewCAD", open);
+        open();
+      })
+      .catch((err) => {
+        if (!live()) return;
+        body.querySelector("progress")?.remove();
+        tell(
+          err instanceof TypeError
+            ? "Download unavailable. Check your connection or open the original file above."
+            : err.message,
+        );
+        $("retryCAD").hidden = false;
+      });
   }
   function keyboardGuide() {
     let reverse = false,
@@ -302,6 +446,9 @@ export function finder({ scan, film, hp }, initial, originalFile) {
     return c;
   }
   async function recognize(getFrame, n = 1) {
+    lookup?.abort();
+    lookup = new AbortController();
+    let sample;
     const id = ++ticket,
       alive = () => valid() && ticket === id;
     query.value = "";
@@ -315,6 +462,7 @@ export function finder({ scan, film, hp }, initial, originalFile) {
       for (let i = 0; i < n; i++) {
         const c = await getFrame(i);
         if (!alive()) return;
+        if (!i || i === 1) sample = c;
         img.src = c.toDataURL("image/jpeg", 0.87);
         img.alt = "Your product";
         text(
@@ -327,7 +475,10 @@ export function finder({ scan, film, hp }, initial, originalFile) {
           best = vis;
           selected = img.src;
         }
-        if ((!vis || vis.score < 15) && location.protocol !== "file:") {
+        if (
+          (!vis || vis.item.pid || vis.score < 15) &&
+          location.protocol !== "file:"
+        ) {
           status("Reading model numbers on this device…");
           try {
             const label = await readLabel(c);
@@ -340,15 +491,48 @@ export function finder({ scan, film, hp }, initial, originalFile) {
         if (n === 1 || matches.size || best?.score >= 20) break;
       }
       if (!alive()) return;
-      if (best) {
+      if (best && (!matches.size || matches.has(best.item))) {
         matches.add(best.item);
         if (matches.size === 1) img.src = selected;
       }
       text("findTag", n === 1 ? "Your photo" : "Video frame");
+      if (
+        !matches.size &&
+        sample &&
+        location.protocol !== "file:" &&
+        typeof AbortSignal.any === "function"
+      ) {
+        status("No number found. Comparing shapes locally…");
+        const nearby = await similar(
+          sample,
+          AbortSignal.any([lookup.signal, AbortSignal.timeout(22000)]),
+        ).catch(() => []);
+        if (!alive()) return;
+        if (nearby.length) {
+          img.src = sample.toDataURL("image/jpeg", 0.87);
+          render(
+            nearby.slice(0, 3),
+            "No reliable match. Similar shapes only. Check the printed model number first.",
+          );
+          if (nearby.length > 3) {
+            const show = document.createElement("button");
+            show.textContent = "All similar enclosures";
+            show.onclick = () =>
+              render(
+                nearby,
+                "Compare the board names and port openings. Select your exact model.",
+              );
+            list.append(show);
+          }
+          return;
+        }
+      }
       render(
         [...matches],
         matches.size
-          ? (best ? "Visual match. " : "Label match. ") + evidence([...matches])
+          ? (best && matches.has(best.item)
+              ? "Visual match. "
+              : "Label match. ") + evidence([...matches])
           : failed
             ? "Label reader unavailable. Type the model number."
             : "No reliable match. Try a close-up of the model number.",

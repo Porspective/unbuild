@@ -1,3 +1,4 @@
+import { byId } from "./cad-search.js";
 import { finder } from "./finder.js";
 import { keyboard } from "./catalog.js";
 import { blueprint } from "./sheet-loader.js";
@@ -878,6 +879,8 @@ async function start() {
     (!location.hash && (!old || old.id === "pavilion"))
   )
     identifyProduct();
+  if (location.hash.startsWith("#cad/"))
+    identifyProduct(byId(location.hash.slice(5)));
   if (location.hash === "#keyboard") identifyProduct(keyboard);
   if (location.hash === "#upload") input.welcome();
   if (location.hash === "#spin") startSpin(false);

@@ -1,5 +1,5 @@
-import { steps } from "./guide-steps.js";
-import { icon, download } from "./common.js";
+import { steps as keyboardSteps } from "./guide-steps.js";
+import { icon, download, escape } from "./common.js";
 import { renderAssembly, animatedGLB } from "./mechanism.js";
 import { dimensions } from "./components.js";
 
@@ -10,7 +10,13 @@ export function blueprint(
   guide = null,
 ) {
   if (document.getElementById("sheet")) return;
-  const source = guide?.cad ? { cad: guide.cad } : dimensions(mesh);
+  const model = guide?.model,
+    steps = model?.steps ?? keyboardSteps;
+  const source = model
+    ? { model }
+    : guide?.cad
+      ? { cad: guide.cad }
+      : dimensions(mesh);
   const dialog = document.createElement("dialog");
   dialog.id = "sheet";
   dialog.setAttribute("aria-label", "Exploded blueprint");
@@ -45,11 +51,30 @@ export function blueprint(
       videoStart();
     };
   if (guide) {
-    el("Type").replaceChildren(new Option("Adafruit 4×12 Ortho", "ortho"));
+    el("Type").replaceChildren(
+      new Option(model?.name ?? "Adafruit 4×12 Ortho", type),
+    );
     el("Type").disabled = true;
-    dialog.querySelector(".bpTitle small").textContent = guide.cad
-      ? "Original STEP · grouped"
-      : "Simplified · CAD dimensions";
+    dialog.querySelector(".bpTitle small").textContent = model
+      ? steps.length
+        ? "STEP · illustrated motion"
+        : "Inspect only · no repair sequence"
+      : guide.cad
+        ? "Original STEP · grouped"
+        : "Simplified · CAD dimensions";
+  }
+  if (model) {
+    dialog.classList.add("cadSheet");
+    if (guide.links?.length) {
+      const a = document.createElement("a");
+      a.href = guide.links[0][1];
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.innerText = "Source ↗";
+      a.id = "bpSource";
+      a.title = guide.links[0][0];
+      dialog.querySelector(".bpTitle small").append(" · ", a);
+    }
   }
   el("Type").value = type;
   let view,
@@ -60,7 +85,7 @@ export function blueprint(
     motion = false,
     dirty = false;
   const s = { mode: "draft", labels: true };
-  if (guide) {
+  if (guide && steps.length) {
     dialog.classList.add("stepSheet");
     const strip = document.createElement("section");
     strip.id = "bpStep";
@@ -69,7 +94,7 @@ export function blueprint(
     dialog.querySelector("footer").before(strip);
     el("Direction").onclick = () => {
       guide.reverse = !guide.reverse;
-      selectStep(guide.reverse ? 7 : 0);
+      selectStep(guide.reverse ? steps.length - 1 : 0);
     };
     el("Next").onclick = () =>
       selectStep(
@@ -88,20 +113,22 @@ export function blueprint(
     setPart(steps[i][0]);
   }
   function showStep(layer) {
-    if (!guide || layer < 0) return;
+    if (!guide || !steps.length || layer < 0) return;
     guide.layer = layer;
     const i = steps.findIndex((row) => row[0] === layer);
-    const ord = guide.reverse ? 8 - i : i + 1;
+    const ord = guide.reverse ? steps.length - i : i + 1;
     el("Direction").textContent = guide.reverse ? "Disassemble" : "Reassemble";
     el("StepName").textContent =
-      (guide.reverse ? "Assembly" : "Suggested removal") +
+      (guide.reverse ? "Assembly" : (model?.mode ?? "Suggested removal")) +
       " · " +
       ord +
-      "/8 · " +
+      "/" +
+      steps.length +
+      " · " +
       steps[i][1];
     el("GuideText").textContent = steps[i][guide.reverse ? 3 : 2];
     el("Prev").disabled = ord === 1;
-    el("Next").disabled = ord === 8;
+    el("Next").disabled = ord === steps.length;
     guide.change?.(layer, guide.reverse);
   }
   function reset() {
@@ -129,7 +156,8 @@ export function blueprint(
     el("Solo").disabled = s.choice < 0;
     el("Solo").textContent = s.solo ? "Show all" : "Isolate";
     el("Range").value = Math.round(s.t * 1000);
-    el("Amount").textContent = Math.round(s.t * 100) + "%";
+    el("Amount").textContent =
+      model?.groups.length === 1 ? "Single model" : Math.round(s.t * 100) + "%";
     el("Figure").textContent =
       s.choice >= 0
         ? String(s.choice + 1).padStart(2, "0") +
@@ -211,25 +239,37 @@ export function blueprint(
           '"><tspan>' +
           String(index + 1).padStart(2, "0") +
           " </tspan>" +
-          name +
+          escape(name) +
           "</text></g>";
       });
     });
     note.innerHTML = svg;
   }
+  const staged = !!model?.steps.length;
   function loop(now) {
     raf = 0;
     if (!view) return;
     if (motion) {
       clock += last ? Math.min(100, now - last) / 1000 : 0;
       last = now;
-      s.t =
-        clock < 4
-          ? 1 - clock / 4
-          : clock < 4.85
-            ? 0
-            : Math.min(1, (clock - 4.85) / 4);
-      if (clock >= 8.85) pause(true);
+      if (staged) {
+        const frame = Math.min(steps.length, clock / 2.45);
+        const step = Math.min(steps.length - 1, Math.floor(frame));
+        const layer = guide.reverse ? steps.length - 1 - step : step;
+        if (layer !== s.choice || guide.layer !== layer) setPart(layer);
+        const travel =
+          step + Math.min(1, Math.max(0, (frame - step - 0.1) / 0.57));
+        s.t = guide.reverse ? 1 - travel / steps.length : travel / steps.length;
+        if (frame >= steps.length) pause(true);
+      } else {
+        s.t =
+          clock < 4
+            ? 1 - clock / 4
+            : clock < 4.85
+              ? 0
+              : Math.min(1, (clock - 4.85) / 4);
+        if (clock >= 8.85) pause(true);
+      }
     }
     if (motion || dirty) {
       dirty = false;
@@ -283,10 +323,15 @@ export function blueprint(
               '">' +
               String(i + 1).padStart(2, "0") +
               "  " +
-              p.name +
+              escape(p.name) +
               "</option>",
           )
           .join("");
+      if (model?.groups.length === 1) {
+        for (const key of ["Play", "Open", "Fold", "Range", "Solo", "Save"])
+          el(key).hidden = true;
+        el("Amount").textContent = "Single model";
+      }
       el("Part").value = s.choice;
       showStep(s.choice);
       queue();
@@ -348,7 +393,7 @@ export function blueprint(
   }
   el("Play").onclick = () => {
     if (motion) return pause();
-    if (!clock) clock = s.t === 0 ? 4.85 : (1 - s.t) * 4;
+    if (!clock && !staged) clock = s.t === 0 ? 4.85 : (1 - s.t) * 4;
     motion = true;
     last = 0;
     el("Play").textContent = "Ⅱ  Pause";
@@ -396,7 +441,13 @@ export function blueprint(
       if (dialog.open)
         download(
           file,
-          (guide ? (guide.cad ? "Imported-" : "Simplified-") : "Inferred-") +
+          (model
+            ? "CAD-" + guide.id + "-"
+            : guide
+              ? guide.cad
+                ? "Imported-"
+                : "Simplified-"
+              : "Inferred-") +
             kind +
             ".glb",
         );

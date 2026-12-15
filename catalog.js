@@ -1,3 +1,4 @@
+import { identifyCAD, searchCAD, byId, fw13 } from "./cad-search.js";
 // Apple publishes product codes by region. See https://support.apple.com/en-us/108044
 export const phones = [
   ["iPhone 17e", "125956", "A3575 A3635 A3634"],
@@ -51,19 +52,6 @@ export const laptop = {
     ["HP product support", "https://support.hp.com/"],
   ],
 };
-const framework = {
-  id: "framework",
-  name: "Framework Laptop 13",
-  kind: "Manufacturer resources",
-  hint: "Check the mainboard generation and Classic or Pro chassis. External CAD does not show every internal part.",
-  links: [
-    ["Framework guides", "https://guides.frame.work/"],
-    [
-      "External CAD",
-      "https://github.com/FrameworkComputer/Framework-Laptop-13",
-    ],
-  ],
-};
 const apple = phones.map(([name, manual, ids]) => ({
   id: "apple-" + manual,
   name,
@@ -75,7 +63,7 @@ const apple = phones.map(([name, manual, ids]) => ({
     ["Check model", "https://support.apple.com/en-us/108044"],
   ],
 }));
-export const devices = [keyboard, laptop, framework, ...apple];
+export const devices = [keyboard, laptop, ...apple];
 const norm = (str) =>
   str
     .toLowerCase()
@@ -107,7 +95,7 @@ export function identify(raw) {
   )
     add(keyboard);
   if (/pavilion gaming 15|\b15\s?dk\d{4}\w*\b/.test(q)) add(laptop);
-  if (/framework (?:laptop )?13\b/.test(q)) add(framework);
+  identifyCAD(raw).forEach(add);
   return matches;
 }
 export function searchCatalog(raw) {
@@ -116,14 +104,21 @@ export function searchCatalog(raw) {
   if (exact.length) return exact;
   if (!q)
     return [
+      fw13,
+      byId("5128"),
+      byId("desktop"),
       keyboard,
+      byId("6252"),
       laptop,
       apple.find((p) => p.name === "iPhone 15"),
-      framework,
+      ...searchCAD("case").filter((d) => d.guided && d.id !== "6252"),
     ];
-  return devices.filter(
-    (d) =>
-      norm(d.name).includes(q) ||
-      d.ids?.some((id) => id.toLowerCase().startsWith(q)),
-  );
+  return [
+    ...devices.filter(
+      (d) =>
+        norm(d.name).includes(q) ||
+        d.ids?.some((id) => id.toLowerCase().startsWith(q)),
+    ),
+    ...searchCAD(raw),
+  ];
 }

@@ -734,3 +734,71 @@ test("each keyboard guide step references a distinct model layer and covers the 
   assert.deepEqual(steps.map((s) => s[0]).sort(), [0, 1, 2, 3, 4, 5, 6, 7]);
   assert.equal(assembly("ortho").parts.length, 8);
 });
+
+import { models, byId, searchCAD } from "./cad-search.js";
+import { layout } from "./cad-layout.js";
+import { verifyBlob, unpack, checkMeshes } from "./cad-loader.js";
+import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+
+test("manufacturer search keeps versions separate and offers no guessed device", () => {
+  assert.equal(new Set(models.map((d) => d.id)).size, models.length);
+  assert.equal(searchCatalog("Framework Laptop 13")[0].id, "fw13");
+  assert.deepEqual(searchCatalog("Framework Laptop 13 Pro"), []);
+  assert.deepEqual(searchCatalog("Dyson V15 Detect"), []);
+  assert.deepEqual(searchCatalog("Nintendo Switch OLED"), []);
+  assert.deepEqual(searchCatalog("Sony WH-1000XM5"), []);
+  assert.equal(searchCAD("raspberry pi pico case")[0].id, "6252");
+  assert.deepEqual(
+    identify("Adafruit PID 5128").map((d) => d.id),
+    ["5128"],
+  );
+  assert.deepEqual(
+    identify("https://www.adafruit.com/product/6241").map((d) => d.id),
+    ["6241"],
+  );
+  assert.equal(
+    searchCatalog("Adafruit Mini Sparkle Motion case")[0].id,
+    "6299",
+  );
+  for (const d of models.filter((d) => d.pid)) {
+    assert.ok(searchCAD(d.pid).includes(d));
+    assert.match(
+      d.src,
+      /^https:\/\/raw\.githubusercontent\.com\/adafruit\/Adafruit_CAD_Parts\/[a-f0-9]{40}\//,
+    );
+  }
+});
+test("CAD input refuses truncated, changed, blank or invalid geometry", async () => {
+  const doc = { size: 3, sha: "0000000000000000000000000000000000000000" };
+  await assert.rejects(verifyBlob(new Uint8Array(2).buffer, doc), /Incomplete/);
+  await assert.rejects(verifyBlob(new Uint8Array(3).buffer, doc), /differs/);
+  assert.throws(() => checkMeshes([]));
+  assert.throws(() => checkMeshes([{ points: [], faces: [] }]));
+  assert.throws(() => checkMeshes([{ points: [0, 1, 2], faces: [0, 1, 2] }]));
+  assert.throws(() => layout(byId("5128"), [{ name: "Board" }]));
+});
+test("Framework files have visible geometry, complete assignments and reversible movement", () => {
+  for (const d of models.filter((d) => d.packed)) {
+    const meshes = unpack(JSON.parse(gunzipSync(readFileSync(d.packed))));
+    assert.ok(checkMeshes(meshes) > 40000);
+    const model = layout(d, meshes);
+    assert.equal(model.groups.flatMap((g) => g.pieces).length, meshes.length);
+    if (!d.guided) {
+      assert.deepEqual(model.steps, []);
+      continue;
+    }
+    const { parts } = assembly("catalog", { model });
+    assert.equal(parts.length, model.steps.length);
+    for (const [i, name, off, on] of model.steps) {
+      assert.equal(parts[i].name, name);
+      assert.ok(off.length && on.length);
+      assert.ok(positionAt(parts[i], i / parts.length).length() < 1e-5);
+      assert.ok(
+        positionAt(parts[i], (i + 1) / parts.length).distanceTo(
+          parts[i].offset,
+        ) < 1e-5,
+      );
+    }
+  }
+});

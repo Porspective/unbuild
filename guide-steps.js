@@ -63,6 +63,9 @@ export async function importStep(file, signal) {
     hash !== "5f575a1909ec8279847f243986fbbdb417bdd1345aba57a7fcc559cc8737130f"
   )
     throw Error(invalid);
+  return readStep(data, signal);
+}
+export function readStep(data, signal, generic = false) {
   signal.throwIfAborted();
   return new Promise((resolve, reject) => {
     const w = new Worker("./step-worker.js", { type: "module" });
@@ -85,6 +88,6 @@ export async function importStep(file, signal) {
         null,
         "STEP import needs the online version and a browser with WebAssembly.",
       );
-    w.postMessage(data, [data]);
+    w.postMessage({ data, generic }, [data]);
   });
 }

@@ -3080,3 +3080,89 @@ dialog.lookupDialog {
     display: none;
   }
 }
+#matches a {
+  display: block;
+  margin: 15px 0;
+  color: inherit;
+}
+#matches .matchItem > span:nth-child(2) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  flex: 1;
+}
+.cadProgress,
+.cadReady {
+  border-top: 1px solid var(--rule);
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  padding: 18px 0;
+}
+.cadReady p,
+.cadProgress p {
+  margin: 0;
+  flex: 1;
+  min-width: 170px;
+}
+.cadReady p {
+  font: 13px var(--mono);
+}
+.cadProgress progress {
+  accent-color: var(--accent);
+  width: 120px;
+}
+#cadSteps .partStep {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) 4fr;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.5;
+  padding: 13px 8px;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  gap: 10px;
+}
+#cadSteps .partStep span {
+  font-weight: 400;
+}
+#cadSteps .partStep[aria-pressed="true"] {
+  background: #fff0e4;
+  color: #702d09;
+}
+#cadSteps > button:first-child {
+  margin: 4px 0 10px;
+}
+@media (max-width: 580px) {
+  #cadSteps .partStep {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+  #sheet.stepSheet #bpStep p {
+    max-height: 6.8em;
+    overflow: auto;
+  }
+}
+#bpSource {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+#sheet.cadSheet #bpType:disabled {
+  max-width: min(42vw, 480px);
+  opacity: 1;
+  appearance: none;
+  text-overflow: ellipsis;
+}
+@media (max-width: 730px) {
+  #sheet.cadSheet #bpType:disabled {
+    max-width: 100%;
+    font-size: 16px;
+  }
+  #sheet.cadSheet .bpTitle small {
+    font-size: 10px;
+  }
+}
+#matches > button:last-child:not(.matchItem) {
+  margin-block: 8px;
+}

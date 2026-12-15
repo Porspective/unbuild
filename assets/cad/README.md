@@ -1,0 +1,11 @@
+# Model provenance
+
+Framework Computer Inc supplies these STEP files under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The app uses simplified tessellations with custom colors, labels, grouping and illustration paths. The WebP previews are renders from these meshes. The guides link to the manufacturer's photos and instructions. Framework has not certified these illustrations.
+
+- [Framework Laptop 13 external CAD](https://github.com/FrameworkComputer/Framework-Laptop-13/blob/9680262347b80efe2314673bf1f26eb955165fca/Framework%20Laptop%2013%20CAD.stp) © 2026. The mainboard, cable and fasteners are outside this representation. The screen moves apart to expose the keyboard in the drawing. It stays hinged on the device.
+- [Framework mainboard printable enclosure](https://github.com/FrameworkComputer/Framework-Laptop-13/tree/9680262347b80efe2314673bf1f26eb955165fca/Mainboard/Printable%20Case) © 2022. The full case file shows the printed parts only.
+- [Framework Desktop case](https://github.com/FrameworkComputer/Framework-Desktop/blob/75ee2c4395f34d5d98c56f81f4930fe44aed41d0/Case/FRAMEWORK_DESKTOP_CASE_V0.stp) © 2025. Only solid geometry is included. Left panel and mainboard omitted. The instructions cover the right and top panels.
+
+Laptop and printable case conversion used occt-import-js 0.0.23 at 0.09 mm linear deflection and 0.45 radian angular deflection. Desktop conversion used cadquery-ocp-novtk 8.0.1.1.0 and Open CASCADE to triangulate the solids at 0.17 mm and 0.55 radians. Each gzip stream holds JSON tuples of component name, base64 Float32 positions and base64 Uint32 indices. Part order and orientation must be checked before updating a revision. See cad-layout.js for assignments.
+
+[Adafruit CAD Parts](https://github.com/adafruit/Adafruit_CAD_Parts/tree/0be074c1c4855bdb660f1d18809d5897756d6f3c) files are fetched on demand from their source. The photo index contains binary keypoint descriptors and image feature vectors. See [reference manifest](references.csv) for source photographs and evaluation split. The photographic originals are not included. Reference numbers below three contribute to both indexes, numbers above four contribute only to the neural index.

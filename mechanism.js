@@ -2,6 +2,10 @@ import * as T from "./vendor/three.js";
 import { assembly } from "./components.js";
 
 export function positionAt(part, t) {
+  if (part.stage) {
+    const f = Math.max(0, Math.min(1, t * part.stage.total - part.stage.index));
+    return part.offset.clone().multiplyScalar(f * f * (3 - 2 * f));
+  }
   const delay = Math.min(0.34, Math.abs(part.offset.z) * 0.038);
   const f = Math.min(1, Math.max(0, (t - 0.34 + delay) / 0.66));
   return part.offset.clone().multiplyScalar(f * f * (3 - 2 * f));
@@ -132,7 +136,9 @@ export function renderAssembly(canvas, type, source) {
     for (const mesh of p.group.children) {
       mesh.userData.finish = mesh.material.name;
       const line = new T.LineSegments(
-        new T.EdgesGeometry(mesh.geometry, 24),
+        mesh.geometry.attributes.position.count > 310000
+          ? new T.BufferGeometry()
+          : new T.EdgesGeometry(mesh.geometry, 24),
         edge,
       );
       mesh.add(line);

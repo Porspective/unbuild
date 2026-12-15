@@ -1,3 +1,4 @@
+import { byId } from "./cad-search.js";
 // Compare local contrast patterns. A match needs distinct image regions
 // voting for the same translation, rotation and scale.
 import { sample } from "./vision.js";
@@ -108,8 +109,33 @@ function consensus(query, refs) {
   }
   return score;
 }
+// The index contains local contrast measurements only. Never send user frames.
+async function photoIndex() {
+  if (location.protocol === "file:") return [];
+  const data = new Uint32Array(
+    await (await fetch("assets/cad/points.bin")).arrayBuffer(),
+  );
+  const extra = [];
+  for (let i = 0; i < data.length; ) {
+    const item = byId(String(data[i++])),
+      n = data[i++],
+      ref = [];
+    if (!item || n > 330 || i + 9 * n > data.length) throw Error();
+    for (let j = 0; j < n; j++) {
+      const xy = data[i++];
+      ref.push({
+        x: (xy & 65535) / 4096,
+        y: (xy >>> 16) / 4096,
+        bits: data.subarray(i, i + 8),
+      });
+      i += 8;
+    }
+    if (n >= 7) extra.push({ item, ref });
+  }
+  return extra;
+}
 let library;
-const features = (image) => scales.flatMap((w) => points(image, w));
+export const features = (image) => scales.flatMap((w) => points(image, w));
 export async function visualMatch(src) {
   if (!library)
     library = Promise.all(
@@ -126,17 +152,22 @@ export async function visualMatch(src) {
         item,
         ref: features(await load(globalThis.productImages?.[url] ?? url)),
       })),
-    ).catch((e) => {
-      library = null;
-      throw e;
-    });
+    )
+      .then(async (rows) => rows.concat(await photoIndex().catch(() => [])))
+      .catch((e) => {
+        library = null;
+        throw e;
+      });
   const query = features(src),
     results = (await library)
       .map(({ item, ref }) => ({ item, score: consensus(query, ref) }))
       .sort((a, b) => b.score - a.score);
   const best = results[0],
     other = results.find((r) => r.item !== best.item);
-  return best.score >= 7 && best.score >= other.score * 1.6 ? best : null;
+  // White enclosures often have identical fasteners and cutouts. Require
+  // stronger geometric agreement on that set, even against a weak runner-up.
+  const minimum = best.item.pid ? 18 : 7;
+  return best.score >= minimum && best.score >= other.score * 1.6 ? best : null;
 }
 let engine;
 export async function readLabel(canvas) {
