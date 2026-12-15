@@ -880,6 +880,8 @@ async function start() {
     (!location.hash && (!old || old.id === "pavilion"))
   )
     identifyProduct();
+  if (location.hash.startsWith("#device/"))
+    identifyProduct({ onlineSlug: location.hash.slice(8) });
   if (location.hash.startsWith("#cad/"))
     identifyProduct(
       product(location.hash.slice(5)) ?? byId(location.hash.slice(5)),

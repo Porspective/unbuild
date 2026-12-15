@@ -883,3 +883,112 @@ test("Each product has finite 3D geometry, motion and both instructions per grou
     }
   }
 });
+
+import {
+  prepareRows,
+  fromLabel,
+  suggestions,
+  photoChoices,
+  allowedName,
+  rankModels,
+  guideList,
+} from "./discovery.js";
+const directoryRows = prepareRows(
+  JSON.parse(readFileSync("assets/repair-links.json")),
+);
+const device = (slug) => directoryRows.find((d) => d.slug === slug);
+test("Public guide links resolve by model and do not include neighboring accessories", () => {
+  assert.ok(directoryRows.length > 30000);
+  for (const [id, title] of Object.entries({
+    Nintendo_Switch: "Rear Panel",
+    Xbox_Series_X: "Back Panel",
+    Steam_Deck: "Back Cover",
+    JBL_Flip_5: "Outer Case",
+  })) {
+    const row = device(id);
+    assert.equal(suggestions(directoryRows, row.name)[0], row);
+    const guides = guideList(row);
+    assert.ok(guides[0].name.includes(title));
+    assert.ok(
+      guides.every(
+        (g) =>
+          !g.name.includes("Controller") &&
+          g.href.startsWith("https://www.ifixit.com/Guide/"),
+      ),
+    );
+  }
+  assert.equal(
+    suggestions(directoryRows, "WH1000XM4")[0].slug,
+    "Sony_WH-1000XM4",
+  );
+  assert.equal(guideList(device("Canon_EOS_80D")).length, 0);
+});
+test("Labels select a public record, never an arbitrary serial or parent variant", () => {
+  for (const q of ["SONY WH-1000XM4 SERIAL 123456", "Model WH-1000XM4"])
+    assert.deepEqual(
+      fromLabel(directoryRows, q).map((r) => r.slug),
+      ["Sony_WH-1000XM4"],
+    );
+  const rows = prepareRows([
+    ["Phone_9", ["Phone+9+Battery/1"]],
+    ["Phone_9_Pro", ["Phone+9+Pro+Battery/2"]],
+  ]);
+  assert.deepEqual(fromLabel(rows, "Phone 9 Ultra"), []);
+  assert.deepEqual(fromLabel(rows, "Phone 9 Pro"), [rows[1]]);
+  for (const q of [
+    "SN: 12345",
+    "query@email.com",
+    "Serial 1234455",
+    "https://example.org",
+    "model 1234567890123",
+  ])
+    assert.equal(allowedName(q), false);
+});
+test("Online ranking rejects other revisions, parts, unrelated models and invalid embeds", () => {
+  const m = { uid: "f".repeat(32), isAgeRestricted: false, faceCount: 3000 };
+  for (const [name, wrong] of [
+    ["Dyson V8", "Dyson V8 bin lid flap"],
+    ["Nintendo Switch", "Nintendo Switch Lite"],
+    ["Nintendo Switch", "Nintendo Switch 2"],
+    ["Pixel 7", "Google Pixel 7a"],
+    ["Xbox Series X", "Xbox Series X controller"],
+    ["Nintendo Wii", "Nintendo Wii U"],
+    ["Nintendo Switch", "Nintendo Switch OLED"],
+  ]) {
+    const found = rankModels(name, [
+      { ...m, name: wrong },
+      { ...m, name, isAgeRestricted: true },
+      { ...m, name, uid: "../malformed" },
+      { ...m, name },
+    ]);
+    assert.deepEqual(
+      found.map((x) => x.name),
+      [name],
+      wrong,
+    );
+  }
+});
+test("Photo retrieval keeps ambiguous options and rejects weak similarities", () => {
+  const refs = JSON.parse(readFileSync("assets/device-photos.json"));
+  const slugs = new Set(directoryRows.map((r) => r.slug));
+  for (const [slug, v] of refs) {
+    assert.ok(slugs.has(slug), slug);
+    assert.ok(v.length === 384 && Math.abs(Math.hypot(...v) - 1) < 0.0001);
+  }
+  const toy = prepareRows([
+    ["Alpha", []],
+    ["Beta", []],
+  ]);
+  assert.deepEqual(
+    photoChoices(
+      toy,
+      [1],
+      [
+        ["Alpha", [0.7]],
+        ["Beta", [0.69]],
+      ],
+    ),
+    toy,
+  );
+  assert.deepEqual(photoChoices(toy, [1], [["Alpha", [0.4]]]), []);
+});

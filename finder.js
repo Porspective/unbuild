@@ -1,3 +1,12 @@
+import {
+  directory,
+  suggestions,
+  fromLabel,
+  photoChoices,
+  allowedName,
+  norm,
+} from "./discovery.js";
+import { showOnline } from "./online-view.js";
 import { products, illustrated, familyQuestions } from "./everyday.js";
 import { similar } from "./nearby.js";
 import { refreshCAD } from "./cad-search.js";
@@ -60,13 +69,14 @@ export function finder({ scan, film, hp }, initial, originalFile) {
  </div>
  <div class="findList">
  <label for="findQuery">Brand, product or model number</label>
- <input id="findQuery" type="search" autocomplete="off" placeholder="Try Xbox, AirPods Pro or DualSense">
+ <div class="queryRow"><input id="findQuery" type="search" maxlength="72" autocomplete="off" placeholder="Try Nintendo Switch or JBL Flip 5"><button class="webSubmit" id="onlineSubmit" aria-label="Find model and guides online">Find</button></div>
+ <small id="sourceHint">3D search sends the product name to Sketchfab. Guides open from iFixit. Leave out serial numbers.</small>
  <p id="findFeedback" role="status"></p>
- <div id="matches"></div>
+ <div id="matches"></div><div id="webChoices"></div>
  </div></div>
  <div id="foundProduct" hidden></div>
  <footer class="findFoot"><b>Working from scratch?</b><button id="lookupScan">Scan in 3D</button><button id="lookupFilm">Analyze a teardown</button></footer>
- <small class="findCredit">Framework models by <a href="https://github.com/FrameworkComputer" target="_blank" rel="noopener">Framework Computer Inc</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Converted to meshes. Keyboard images by <a href="https://learn.adafruit.com/4x12-ortho-mechanical-keyboard" target="_blank" rel="noopener">Ruiz Brothers / Adafruit</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a></small>
+ <small class="findCredit">Repair links and photo references from <a href="https://www.ifixit.com/" target="_blank" rel="noopener">iFixit contributors</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/3.0/" target="_blank" rel="noopener">CC BY-NC-SA 3.0</a> · Indexed links and image features. Framework models by <a href="https://github.com/FrameworkComputer" target="_blank" rel="noopener">Framework Computer Inc</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Converted to meshes. Keyboard images by <a href="https://learn.adafruit.com/4x12-ortho-mechanical-keyboard" target="_blank" rel="noopener">Ruiz Brothers / Adafruit</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a></small>
  </section>`,
     true,
     () => {
@@ -117,64 +127,136 @@ export function finder({ scan, film, hp }, initial, originalFile) {
       b.onclick = () => openItem(d);
       list.append(b);
     }
-    if (!items.length && query.value.trim()) {
-      const more = document.createElement("a");
-      more.href =
-        "https://www.ifixit.com/Search?query=" +
-        encodeURIComponent(query.value.trim());
-      more.target = "_blank";
-      more.rel = "noopener noreferrer";
-      more.textContent = "Search iFixit for this model ↗";
-      list.append(more);
-    }
-    if (!items.length) {
-      const p = document.createElement("p");
-      p.className = "findNote";
-      p.textContent =
-        "Try another label or use the scan tools below. An unknown device won’t get a guessed repair guide.";
-      list.append(p);
-    }
   }
-  function search() {
+  const web = $("webChoices"),
+    grid = $("finder").querySelector(".findGrid");
+  const hosted = location.protocol !== "file:";
+  if (!hosted) {
+    $("onlineSubmit").hidden = true;
+    $("sourceHint").hidden = true;
+  }
+  function webChoices(rows, head) {
+    web.replaceChildren();
+    if (!rows.length) return;
+    const title = document.createElement("p");
+    title.textContent = head;
+    web.append(title);
+    for (const row of rows) {
+      const b = document.createElement("button");
+      const count = row.guides.length;
+      b.innerHTML =
+        icon("layers") +
+        "<span><b>" +
+        escape(row.name) +
+        "</b><small>" +
+        (count
+          ? count + " iFixit guide" + (count === 1 ? "" : "s")
+          : "iFixit device page") +
+        " · Find 3D model</small></span>" +
+        icon("next");
+      b.onclick = () => online(row);
+      web.append(b);
+    }
+    web.scrollTop = 0;
+  }
+  function online(row, unconfirmed = false) {
+    if (!valid() || !allowedName(row.name)) return;
     lookup?.abort();
     ticket++;
     clearCamera();
-    const items = searchCatalog(query.value);
-    const id = ticket;
-    if (
-      !items.length &&
-      query.value.trim().length > 2 &&
-      location.protocol !== "file:"
-    ) {
-      setTimeout(async () => {
-        if (id !== ticket || !valid()) return;
-        status("Checking the manufacturer’s latest CAD index…");
-        const online = await refreshCAD();
-        if (id !== ticket || !valid()) return;
-        const more = searchCatalog(query.value);
-        render(
-          more,
-          more.length
-            ? "Check the model revision."
-            : online
-              ? "No matching CAD in this library."
-              : "No local match. Latest CAD index unavailable.",
-        );
-      }, 550);
+    grid.hidden = true;
+    result.hidden = false;
+    $("modal").scrollTop = 0;
+    activeModel?.abort();
+    activeModel = showOnline(
+      result,
+      row,
+      () => {
+        activeModel.abort();
+        result.hidden = true;
+        grid.hidden = false;
+        query.focus({ preventScroll: true });
+        $("modal").scrollTop = 0;
+      },
+      unconfirmed,
+    );
+  }
+  async function submit() {
+    const name = query.value.trim();
+    if (!hosted || !allowedName(name)) {
+      status(
+        "Enter just the brand and model, without serial numbers or links.",
+      );
+      query.focus();
+      return;
     }
+    const id = ++ticket;
+    lookup?.abort();
+    status("Checking model names…");
+    const rows = suggestions(await directory().catch(() => []), name).filter(
+      (row) => allowedName(row.name),
+    );
+    if (id !== ticket || !valid()) return;
+    const code = norm(name).replaceAll(" ", "");
+    const exact =
+      rows.find((row) => row.code === code) ??
+      (rows.length === 1 &&
+      code.length >= 5 &&
+      rows[0].code.endsWith(code) &&
+      /\d/.test(code)
+        ? rows[0]
+        : null);
+    webChoices(rows, "Online matches");
+    status("Check the exact model.");
+    online(exact ?? { name, guides: [] });
+  }
+  action("onlineSubmit", submit);
+  function search() {
+    lookup?.abort();
+    const id = ++ticket;
+    clearCamera();
+    web.replaceChildren();
+    const name = query.value.trim();
+    const items = searchCatalog(name);
     render(
       items,
-      query.value.trim()
-        ? items.length
+      !name
+        ? "Choose a 3D guide or take a picture."
+        : items.length
           ? "Select your exact model."
-          : "No match in this library."
-        : "Choose a 3D guide or take a picture.",
+          : "Keep typing the brand and model.",
     );
+    if (!hosted || name.length < 3 || !allowedName(name)) return;
+    setTimeout(async () => {
+      if (id !== ticket || !valid()) return;
+      const rows = suggestions(await directory().catch(() => []), name).filter(
+        (r) => allowedName(r.name),
+      );
+      if (id !== ticket || !valid()) return;
+      webChoices(rows, "Online matches");
+      if (!items.length) {
+        status(
+          rows.length
+            ? "Choose the exact version for 3D and repair guides."
+            : "Press Find to check Sketchfab for this name.",
+        );
+        await refreshCAD().catch(() => false);
+        if (id !== ticket || !valid()) return;
+        const more = searchCatalog(name);
+        if (more.length) render(more, "Check the model revision.");
+      }
+    }, 280);
   }
   query.oninput = search;
   query.onkeydown = (e) => {
-    if (e.key === "Enter" && list.children.length === 1)
-      list.querySelector("button")?.click();
+    if (e.key !== "Enter" || e.isComposing) return;
+    if (
+      list.children.length === 1 &&
+      list.querySelector("button") &&
+      !web.children.length
+    )
+      list.querySelector("button").click();
+    else submit();
   };
   function startFilm() {
     const file = originalFile;
@@ -472,6 +554,8 @@ export function finder({ scan, film, hp }, initial, originalFile) {
     const id = ++ticket,
       alive = () => valid() && ticket === id;
     query.value = "";
+    web.replaceChildren();
+    const readings = [];
     render([], "Checking the product…");
     list.replaceChildren();
     const matches = new Set();
@@ -503,6 +587,7 @@ export function finder({ scan, film, hp }, initial, originalFile) {
           try {
             const label = await readLabel(c);
             if (!alive()) return;
+            readings.push(label);
             identify(label).forEach((d) => matches.add(d));
           } catch {
             failed = true;
@@ -523,16 +608,49 @@ export function finder({ scan, film, hp }, initial, originalFile) {
         return;
       }
       if (!matches.size && sample && location.protocol !== "file:") {
-        status("No number found. Comparing shapes locally…");
-        const timer = setTimeout(() => current.abort(), 30000),
-          current = lookup;
-        const nearby = await similar(sample, current.signal)
+        const rows = await directory().catch(() => []);
+        if (!alive()) return;
+        const labels = fromLabel(rows, readings.join(" ")).filter((r) =>
+          allowedName(r.name),
+        );
+        if (labels.length) {
+          status("Possible label match. Check your version.");
+          webChoices(labels, "From the printed label");
+          if (labels.length === 1) online(labels[0], true);
+          return;
+        }
+        status("Comparing product photos on this device…");
+        let vector;
+        const current = lookup,
+          timer = setTimeout(() => current.abort(), 30000);
+        const nearby = await similar(
+          sample,
+          current.signal,
+          (v) => (vector = v),
+        )
           .catch(() => [])
           .finally(() => clearTimeout(timer));
         if (!alive()) return;
         if (nearby[0]?.family) {
           await previewFamily(nearby[0]);
           return;
+        }
+        if (vector && rows.length) {
+          const refs = await fetch("assets/device-photos.json", {
+            signal: current.signal,
+          })
+            .then((r) => r.json())
+            .catch(() => []);
+          if (!alive()) return;
+          const choices = photoChoices(rows, vector, refs).filter((r) =>
+            allowedName(r.name),
+          );
+          if (choices.length) {
+            status("Possible visual match. Check your model number.");
+            webChoices(choices, "Similar products");
+            if (choices.length === 1) online(choices[0], true);
+            return;
+          }
         }
         if (nearby.length) {
           img.src = sample.toDataURL("image/jpeg", 0.87);
@@ -561,7 +679,7 @@ export function finder({ scan, film, hp }, initial, originalFile) {
               : "Label match. ") + evidence([...matches])
           : failed
             ? "Label reader unavailable. Type the model number."
-            : "No reliable match. Try a close-up of the model number.",
+            : "No reliable match. Photograph the label or type the brand and model, then tap Find.",
       );
     } catch {
       if (alive())
@@ -640,5 +758,22 @@ export function finder({ scan, film, hp }, initial, originalFile) {
     $("finder").querySelector(".findNote").textContent =
       "Use the hosted app for text recognition and STEP import. You can type a model number here.";
   search();
-  if (initial) openItem(initial);
+  if (initial?.onlineSlug) {
+    const id = ticket;
+    directory()
+      .then((rows) => {
+        if (!valid() || id !== ticket) return;
+        const row = rows.find((x) => x.slug === initial.onlineSlug);
+        if (row) {
+          query.value = row.name;
+          render([], "Select your exact model.");
+          webChoices(suggestions(rows, row.name), "Online matches");
+          online(row);
+        } else status("No matching product. Try the model name.");
+      })
+      .catch(() => {
+        if (valid() && id === ticket)
+          status("Couldn’t load the repair directory.");
+      });
+  } else if (initial) openItem(initial);
 }

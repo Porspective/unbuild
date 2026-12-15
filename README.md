@@ -2,7 +2,21 @@
 
 [Find a product](https://porspective.github.io/unbuild/#find) or [open the 3D keyboard](https://porspective.github.io/unbuild/#keyboard).
 
-Start with a model number, a clear photo of a label or a short video. Images and label text stay in your browser. Check the product and revision before opening the instructions. If the product is missing, record your own steps with a camera, video or ordered photos.
+Start with a model number, a clear photo of a label or a short video. Photos and raw label text stay in your browser. Online lookup shares a product name with Sketchfab. Check the product and revision before opening the instructions. If the product is missing, record your own steps with a camera, video or ordered photos.
+
+## Look up a product online
+
+Try [Nintendo Switch](https://porspective.github.io/unbuild/#device/Nintendo_Switch), [Steam Deck](https://porspective.github.io/unbuild/#device/Steam_Deck) or [JBL Flip 5](https://porspective.github.io/unbuild/#device/JBL_Flip_5).
+
+Photograph a readable model label, or type a brand and model and select the exact version. The finder checks a directory of 37,632 device pages and 42,856 possible guide links from the public [iFixit sitemaps](https://www.ifixit.com/sitemap.xml). It searches [Sketchfab](https://sketchfab.com/developers/data-api/v3) live by product name. **Find** also searches for a model when no device page exists. Alternate models and procedures have separate selectors. Source links open the originals if an embedded viewer fails.
+
+The product name can come from a label or a visual match. The visual index adds 164 device photos. Each image can only suggest a product. Confirm the revision before using a guide. If the suggestion is wrong, choose **All products** and try the exact name. A product page may have no usable guide. A community mesh can show only the exterior. It cannot automatically animate a repair. The model viewer and [iFixit guide](https://www.ifixit.com/Help/HTML_Embed) work independently.
+
+Typing suggestions and image processing run locally. Opening an online result sends the public product name to Sketchfab and loads third-party viewers. Submitting a custom search sends your typed terms. Leave out serial numbers and private information. The app does not send photos or raw OCR output to the providers.
+
+The repair directory is a snapshot. Run `python3 tools/repair-index.py` to rebuild it from the public sitemaps. Guide associations use the longest matching product title with variant and accessory exclusions. Always compare the complete guide title to your label. The links point to live pages. The feature file uses public device slugs, so changing the order of the directory does not change the mapping.
+
+The directory and photo features are derived from [iFixit contributors](https://www.ifixit.com/) under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). The links were grouped and filtered. Photos were converted into normalized DINOv2 vectors. For a source page, append the stored slug to `https://www.ifixit.com/Device/`. No guide bodies or product photos are stored in these files. Models remain hosted on Sketchfab with creator and original links.
 
 ## Take a photo of a controller or earbuds
 
@@ -22,7 +36,7 @@ These five guides use original 3D illustrations. The photo selects a guide. It c
 
 Search by product name, Adafruit product number or product URL. Select the exact revision to fetch the model. Choose **Play** to run the current direction one group at a time. **Reassemble** starts the reverse guide. Select a part to inspect it, use **Isolate** for detail, or follow **Source** to the original documentation.
 
-The search includes 491 STEP files indexed from Adafruit, three converted Framework models and the original product library. A miss on a typed search triggers one check per session for additions to Adafruit’s public Git tree. Search terms and pictures stay local. Selecting an external file requests its URL from GitHub. Each downloaded STEP must match the indexed length and Git blob ID. The in-browser STEP importer caps downloads at 24 MB and checks mesh integrity before rendering. Large models and failed imports retain a source link.
+The search includes 491 STEP files indexed from Adafruit, three converted Framework models and the original product library. A miss on a typed search triggers one check per session for additions to Adafruit’s public Git tree. This GitHub index request contains no search terms or pictures. Selecting an external file requests its URL from GitHub. Each downloaded STEP must match the indexed length and Git blob ID. The in-browser STEP importer caps downloads at 24 MB and checks mesh integrity before rendering. Large models and failed imports retain a source link.
 
 15 additional assemblies have manually mapped directions based on manufacturer notes. Some cover only external parts or a case. Assembly-only sources have inferred removal steps. The animation shows relative placement, not exact trajectories. Never use a CAD body count as a count of removable parts. Inspection-only models have no instructions. For unknown products you can search iFixit or record your own guide. No universal web search or automatic repair procedure generation is implied.
 
@@ -105,7 +119,7 @@ Use **Reassemble** for reverse order. **Live** requests a camera, blends in the 
 - **Trim dark bars** detects paired borders. Use **Crop view** to isolate the item in a split screen or exclude captions. Cropping applies to both automatic and manual stills. The original video stays intact. Changing the crop or rescanning replaces the selection on success.
 - Check **Assembly video** if the last frame shows the finished item. Steps will be stored in teardown order so **Reassemble** follows the original sequence. **Film** plays the corresponding interval forward in both cases.
 - Check every proposed pair for a real change. Close-ups, glare, moving hands and tools can all be mistaken for parts. Remove frames or pause and add better ones before **Find changes**. No camera angle can reveal the hidden side of a part.
-- No account, analytics, upload service or external inference. The application processes media in the browser. Projects are saved in IndexedDB on the current origin. The original video is not stored. Browsers can clear local data. Export a .unbuild file for a portable backup. It contains project photos and notes in plain JSON. Imports are limited to 125 MB. The print command also supports Save as PDF in compatible browsers.
+- No account or external inference is needed. Embedded third-party viewers have their own privacy practices. The application processes media in the browser. Projects are saved in IndexedDB on the current origin. The original video is not stored. Browsers can clear local data. Export a .unbuild file for a portable backup. It contains project photos and notes in plain JSON. Imports are limited to 125 MB. The print command also supports Save as PDF in compatible browsers.
 - Live camera access needs permission on a secure origin or localhost. Browser video decoder support varies. Try H.264 MP4 or JPEG photos if a file fails.
 
 ## Implementation

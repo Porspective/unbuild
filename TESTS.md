@@ -2,6 +2,16 @@
 
 December 14, 2026 · Chrome desktop, macOS
 
+## Online product lookup
+
+Chrome, December 14, 2026. 49 automated tests passed. The catalog contains 37,632 device links. Of these, 9,409 have at least one associated guide. The 42,856 title associations are candidates. The count is not a physical verification of any repair.
+
+A live search returned both a 3D candidate and a guide link for 12 of 14 product names. These were Nintendo Switch, Steam Deck, Sony WH-1000XM4, JBL Flip 5, Google Pixel 7, PlayStation 5, Nintendo 3DS, Logitech MX Master 3, Xbox Series X, Apple Watch Series 6, Nintendo Wii and Game Boy Color. A Dyson V8 had a guide only. A bin lid was excluded from full product matches. Canon EOS 80D had a device page with neither a direct guide nor a close model. These were selected examples and helped tune the filters. Results can change.
+
+The Nintendo Switch check opened the 3D viewer and started the eight-step rear-panel guide, switched model and guide, returned to search and checked an unknown name. A simulated Sony WH-1000XM4 label also included a fake serial. The public model name reached the search request. The private text stayed local.
+
+Five separate Wikipedia product images went through the local browser file picker. Game Boy Advance opened a preview immediately. Steam Deck and PlayStation Vita were first among multiple suggestions. Nintendo 3DS came after a DSi. Wii was unmatched. No manual selections were counted as automatic identifications. These checks use product images and do not establish accuracy for camera photos. A directory match does not prove the mesh has removable parts, matches the internals or reflects a particular revision.
+
 ## Controller and earbud photos
 
 In local Chrome at a 390 × 844 viewport, the photo picker processed 85 public photos. The result counted here is the first suggested family in the 3D preview, before any model confirmation. The image files were separate from the [52 reference views](assets/cad/everyday-sources.csv). The first 57 pictures helped tune the thresholds. A further 28 included outdoor shots, tabletop views and other products. These are development checks on selected photos. They do not measure real-world accuracy or exact revision identification.

@@ -23,7 +23,7 @@ export function rankExamples(vector, index) {
     .map(([id]) => byId(id))
     .filter(Boolean);
 }
-export async function similar(src, signal) {
+export async function similar(src, signal, onVector) {
   const bitmap = await createImageBitmap(src);
   if (signal.aborted) {
     bitmap.close();
@@ -45,6 +45,7 @@ export async function similar(src, signal) {
         .then((r) => r.json())
         .catch(() => []),
     ]);
+    onVector?.(v);
     const family = classifyFamily(v, everyday, index);
     if (family) return [product(family)];
     return rankExamples(v, index);
