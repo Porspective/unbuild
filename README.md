@@ -2,13 +2,13 @@
 
 [Find a product](https://porspective.github.io/unbuild/#find) or [open the 3D keyboard](https://porspective.github.io/unbuild/#keyboard).
 
-Start with a model number, a clear photo of a label or a short video. Photos and raw label text stay in your browser. Online lookup shares a product name with Sketchfab. Check the product and revision before opening the instructions. If the product is missing, record your own steps with a camera, video or ordered photos.
+Start with a photo, a short video or a product name. Photos and raw label text stay in your browser. Online lookup shares a product name with Sketchfab. Check the product and revision before opening the instructions. If the product is missing, record your own steps with a camera, video or ordered photos.
 
 ## Try a photo without a label
 
-Open the finder and take a photo with the whole product in view. The app compares both the complete photo and the object isolated from its surroundings. The text reader runs alongside that comparison. Stop a slow lookup, take another photo, or enter a name at any point. No account or uploaded image is needed.
+Open the finder and take one clear photo of the whole product. If two versions look alike, select two to four photos together under **Photos or video**. Show the front, the back and the controls. The multi-photo check uses the shapes in the images and skips text recognition. The app compares both the complete photo and the object isolated from its surroundings. For a single shot the text reader also checks for a visible label. Stop a slow lookup, take another photo, or enter a name at any point. No account or uploaded image is needed.
 
-[Photo checks](assets/photo-checks.csv) include the previous first result, the new suggestions and the source titles the app opened. [Reference pages](assets/focus-sources.csv) identify the source of each comparison vector. `focus.bin` contains two signed, quantized 384-element descriptors per view, ordered by `focus.json`. The encoder uses 164 existing iFixit examples, 60 more views of common products and 30 previously available controller and earbud views for version matching. The reference photos themselves stay out of the app. The original scene can still be used if the foreground model fails.
+[Photo checks](assets/photo-checks.csv) include the previous first result, the new suggestions and the source titles the app opened. [Reference pages](assets/focus-sources.csv) identify the source of each comparison vector. `focus.bin` contains two signed, quantized 384-element descriptors per view, ordered by `focus.json`. The index has 566 reference views, including controller and earbud comparisons and examples of similar items. See the [angle checks](assets/angle-checks.csv) and [test notes](TESTS.md) for the latest results and misses. The reference photos themselves stay out of the app. The original scene can still be used if the foreground model fails.
 
 ## Look up a product online
 

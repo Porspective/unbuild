@@ -2,7 +2,27 @@
 
 December 14, 2026 · Chrome desktop, macOS
 
-## Label-free photo checks
+## Different angles without a model number
+
+Chrome on macOS, December 14, 2026. All 52 automated tests passed. The [angle checks](assets/angle-checks.csv) use 88 selected review photos of 32 products in the reference library. The source pages are separate from the reference pages. Some reviews were also used in earlier tests. The sample includes product photos, people using devices, cropped controls, side views and objects on tables. It is a convenience sample, and some shots show branding. This does not measure recognition of arbitrary items or guarantee the exact hardware revision.
+
+Chrome ran the same local vision worker as the app. The comparison replayed those image features through the previous and current ranking code without OCR, names or model numbers. A blank counts as a miss. The image indices are zero-based positions among image elements with web or root-relative image sources on the review page at collection time. Pages may change. No source photos are included.
+
+| Visual ranking | First correct | Correct in shortlist | Correct automatic selections | Incorrect automatic selections |
+| --- | ---: | ---: | ---: | ---: |
+| Previous version, single photo | 32/88 | 45/88 | 17 | 1 |
+| Expanded index, before final thresholds | 56/88 | 67/88 | 30 | 1 |
+| Final thresholds, same photos | 58/88 | 71/88 | 29 | 0 |
+| Two to four photos from one page, final thresholds | 25/29 | 27/29 | 11 | 0 |
+
+The 29 groups reuse shots from the single-photo set. They cover the products with two to four test views on one page. A group gives more weight to the strongest views. Repeated frames do not count as votes. Automatic selection requires agreement across multiple views and no strong conflicting winner. The first pass misidentified Sony headphones in a carrying case as Bose. Seeing that result and a false match on a different Sonos speaker led to raising the automatic threshold and allowing more weak suggestions for review. The final numbers are a retest on those same examples. The four group misses were a PlayStation 5, Sony WH-1000XM5, DJI Mavic Pro and Anker Soundcore 2.
+
+In a separate browser check, three Logitech MX Master 3 photos opened a 3D preview and battery guide. One Google Home Mini photo opened a model and disassembly guide. Three Vitamix 5200 photos found the drive socket guide only. The Sony case photo showed alternatives. Cancel, retry, the four-image limit and layouts at 390, 780 and 1250 pixels were checked. An automatic selection in the table only describes the ranker's decision. A mesh and applicable procedure may be unavailable.
+
+## Earlier label-free photo checks
+
+Correction to the earlier sample below. The MX Keys test link shows an MX Keys S. Treat that row as a version mismatch. The newer angle checks exclude it.
+
 
 December 14, 2026 · Chrome on macOS. All 51 automated tests passed. A simulated camera opened an Xbox 1914 guide and advanced in both directions. The [34 test photos](assets/photo-checks.csv) were product review images from separate pages, held out from the 60 added reference views. Photos include hands, shelves, clutter and studio backgrounds. No model numbers were provided as inputs. A few photos show logos or other writing. The comparison also ran on the image descriptors alone. The selected sample covers products in the visual library and cannot establish performance on unknown products.
 

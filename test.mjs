@@ -1006,7 +1006,7 @@ test("Every two-view reference resolves to a device or a supported comparison fa
   const refs = unpackPhotos(names, Uint8Array.from(data).buffer);
   assert.throws(() => unpackPhotos(names, new ArrayBuffer(10)));
   const present = new Set(directoryRows.map((r) => r.slug));
-  const variants = ["@airpods", "@pods-other", "@xbox", "@xbox-one"];
+  const variants = ["@airpods", "@pods-other", "@xbox", "@xbox-one", "@other"];
   for (const r of refs) {
     assert.ok(present.has(r.id) || variants.includes(r.id));
     assert.ok(Math.abs(Math.hypot(...r.full) - 1) < 0.00001);
@@ -1051,5 +1051,35 @@ test("Single-photo guide routing requires a strong lead and rejects near identic
   assert.equal(
     pickVariant([row("@xbox", 0.79), row("@xbox-one", 0.78)], "xbox"),
     null,
+  );
+});
+
+import { combineViews } from "./photo-rank.js";
+test("Grouped photos require independent support and reject conflicting products", () => {
+  const view = (id, score) => ({
+    id,
+    score,
+    full: score,
+    subject: score,
+    views: [score, score - 0.01],
+  });
+  const a = [view("Console", 0.86), view("Phone", 0.48)];
+  const b = [view("Console", 0.77), view("Phone", 0.52)];
+  const bad = [view("Phone", 0.72), view("Console", 0.38)];
+  assert.deepEqual(combineViews([]), []);
+  assert.equal(combineViews([a])[0].id, "Console");
+  assert.equal(pickDevice(combineViews([a, b])).automatic, true);
+  for (const frames of [
+    [a, b, bad],
+    [bad, a, b],
+    [a, bad],
+  ]) {
+    assert.equal(pickDevice(combineViews(frames)).automatic, false);
+  }
+  assert.equal(pickDevice([view("Roku_3", 0.86)]).automatic, false);
+  assert.equal(pickDevice([view("Sony_WF-1000XM4", 0.84)]).automatic, false);
+  assert.equal(
+    pickDevice([view("@other", 0.83), view("Speaker", 0.82)]).automatic,
+    false,
   );
 });

@@ -1,0 +1,118 @@
+test,source_page,image_indices,target,first_suggestion,prior_first,suggestions,would_auto_open
+photo,https://www.engadget.com/steam-deck-lcd-review-2023-still-one-of-the-best-handheld-pcs-140044516.html?guccounter=1,4,Steam_Deck,Steam_Deck_OLED,PlayStation_Vita,Steam_Deck_OLED | PlayStation_Vita | Steam_Deck,False
+photo,https://www.tomsguide.com/reviews/logitech-mx-master-3,20,Logitech_MX_Master_3,Logitech_MX_Master_3,Logitech_MX_Master_3,Logitech_MX_Master_3,True
+photo,https://www.tomsguide.com/reviews/logitech-mx-master-3,22,Logitech_MX_Master_3,Logitech_MX_Master_3,Logitech_MX_Master_3,Logitech_MX_Master_3 | Razer_DeathAdder_V3_Pro,False
+photo,https://www.tomsguide.com/reviews/sony-wh-1000xm4,20,Sony_WH-1000XM4,Sony_WH-1000XM4,Sony_WH-1000XM4,Sony_WH-1000XM4 | Beats_Studio3_Wireless,True
+photo,https://www.tomsguide.com/reviews/sony-wh-1000xm4,21,Sony_WH-1000XM4,Bose_QuietComfort_35,,Bose_QuietComfort_35 | Sony_WH-1000XM4 | Sony_WH-1000XM5 | Bose_QuietComfort_15,False
+photo,https://www.tomsguide.com/reviews/sony-wh-1000xm4,24,Sony_WH-1000XM4,Sony_WH-1000XM4,Sony_WH-1000XM4,Sony_WH-1000XM4 | Bose_QuietComfort_35 | Beats_Studio3_Wireless | Sony_WH-1000XM5 | Beats_Solo_3,False
+photo,https://www.tomsguide.com/reviews/jbl-flip-5,20,JBL_Flip_5,JBL_Flip_5,JBL_Flip_5,JBL_Flip_5 | JBL_Flip_6 | bose_soundlink_flex,False
+photo,https://www.tomsguide.com/reviews/jbl-flip-5,21,JBL_Flip_5,JBL_Flip_5,JBL_Flip_5,JBL_Flip_5 | Amazon_Echo | bose_soundlink_flex | JBL_Go_4 | Sonos_Era_100,False
+photo,https://www.tomsguide.com/reviews/jbl-flip-5,25,JBL_Flip_5,JBL_Flip_5,JBL_Flip_5,JBL_Flip_5 | Amazon_Echo,True
+photo,https://www.whathifi.com/google/home-mini/review,6,Google_Home_Mini,Google_Home_Mini,Google_Home_Mini,Google_Home_Mini,True
+photo,https://www.whathifi.com/google/home-mini/review,7,Google_Home_Mini,Google_Home_Mini,Google_Home_Mini,Google_Home_Mini,True
+photo,https://www.whathifi.com/google/home-mini/review,9,Google_Home_Mini,Google_Home_Mini,Google_Home_Mini,Google_Home_Mini,True
+photo,https://www.pcworld.com/article/1671330/sonos-era-100-smart-speaker-review.html,12,Sonos_Era_100,Sonos_Era_100,,Sonos_Era_100 | Nespresso_Vertuo_Next,False
+photo,https://www.tomsguide.com/news/ps5-hands-on-impressions-heres-what-we-like-and-dont-like-so-far,24,PlayStation_5,PlayStation_5,,PlayStation_5 | Xbox_Series_X | Meta_Quest_3 | Polaroid_I-2 | Razer_DeathAdder_V3_Pro,False
+photo,https://www.tomsguide.com/news/ps5-hands-on-impressions-heres-what-we-like-and-dont-like-so-far,25,PlayStation_5,,,,False
+photo,https://www.windowscentral.com/gaming/xbox/xbox-series-x-review,15,Xbox_Series_X,Xbox_Series_X,,Xbox_Series_X | Xbox_One,False
+photo,https://www.windowscentral.com/gaming/xbox/xbox-series-x-review,16,Xbox_Series_X,Xbox_Series_X,,Xbox_Series_X,True
+photo,https://www.dxomark.com/jbl-charge-5-speaker-review-an-excellent-budget-companion-outdoors/,9,JBL_Charge_5,JBL_Charge_5,JBL_Charge_5,JBL_Charge_5 | JBL_Flip_6 | JBL_Flip_5,False
+photo,https://www.dxomark.com/jbl-charge-5-speaker-review-an-excellent-budget-companion-outdoors/,11,JBL_Charge_5,JBL_Charge_5,JBL_Charge_5,JBL_Charge_5 | JBL_Flip_6,False
+photo,https://www.whathifi.com/reviews/sony-wh-1000xm5,10,Sony_WH-1000XM5,Sony_WH-1000XM4,Sony_WH-1000XM4,Sony_WH-1000XM4 | Sony_WH-1000XM5 | Sony_WF-1000XM4_Wireless_Earbuds | Bose_QuietComfort_35,False
+photo,https://www.whathifi.com/reviews/sony-wh-1000xm5,12,Sony_WH-1000XM5,Sony_WH-1000XM4,Beats_Solo_3,Sony_WH-1000XM4 | Sony_WH-1000XM5 | Bose_QuietComfort_35 | Beats_Solo_3 | Beats_Studio3_Wireless,False
+photo,https://www.tomsguide.com/reviews/jbl-go-3,26,JBL_Go_3,JBL_Go_3,JBL_Go_3,JBL_Go_3 | JBL_Go_4,True
+photo,https://www.tomsguide.com/reviews/jbl-go-3,28,JBL_Go_3,JBL_Go_3,JBL_Go_3,JBL_Go_3 | JBL_Flip_6 | JBL_Go_4 | JBL_Charge_5,False
+photo,https://www.tomsguide.com/reviews/jbl-go-3,29,JBL_Go_3,JBL_Go_3,JBL_Go_3,JBL_Go_3 | JBL_Go_4,False
+photo,https://www.tomsguide.com/us/bose-quietcomfort-35%2Creview-3713.html,20,Bose_QuietComfort_35,Sony_WH-1000XM4,,Sony_WH-1000XM4 | Bose_QuietComfort_35 | Beats_Studio3_Wireless | Sony_WH-1000XM5 | Beats_Solo_3,False
+photo,https://www.tomsguide.com/us/bose-quietcomfort-35%2Creview-3713.html,21,Bose_QuietComfort_35,Bose_QuietComfort_35,Bose_QuietComfort_35,Bose_QuietComfort_35 | Sony_WH-1000XM4 | Bose_QuietComfort_15 | Sony_WH-1000XM5,False
+photo,https://www.tomsguide.com/us/bose-quietcomfort-35%2Creview-3713.html,22,Bose_QuietComfort_35,Sony_WH-1000XM5,Sony_WH-1000XM5,Sony_WH-1000XM5 | Beats_Studio3_Wireless | Bose_QuietComfort_35 | Sony_WH-1000XM4,False
+photo,https://www.tomsguide.com/us/beats-studio3-wireless-headphones%2Creview-5177.html,24,Beats_Studio3_Wireless,Beats_Studio3_Wireless,,Beats_Studio3_Wireless | Sony_WH-1000XM5 | Bose_QuietComfort_35 | Beats_Solo_3 | Sony_WH-1000XM4,False
+photo,https://www.techadvisor.com/article/717322/dji-mavic-pro-review.html,4,DJI_Mavic_Pro,,,,False
+photo,https://www.techadvisor.com/article/717322/dji-mavic-pro-review.html,6,DJI_Mavic_Pro,,,,False
+photo,https://www.tomshardware.com/reviews/razer-deathadder-v3-pro,46,Razer_DeathAdder_V3_Pro,Logitech_MX_Master_3,,Logitech_MX_Master_3 | Razer_DeathAdder_V3_Pro | Magic_Mouse_2,False
+photo,https://www.tomshardware.com/reviews/razer-deathadder-v3-pro,49,Razer_DeathAdder_V3_Pro,Razer_DeathAdder_V3_Pro,Logitech_G700s,Razer_DeathAdder_V3_Pro | Logitech_G700s | Logitech_MX_Master_3 | bose_soundlink_flex,False
+photo,https://www.themasterswitch.com/review-google-home,3,Google_Home,Google_Home,Google_Home,Google_Home,True
+photo,https://www.themasterswitch.com/review-google-home,4,Google_Home,Google_Home,,Google_Home,True
+photo,https://www.themasterswitch.com/review-google-home,8,Google_Home,Roomba,iRobot_Roomba_551,Roomba | iRobot_Roomba_551 | iRobot_Roomba_655_Pet_Series | Beats_Studio3_Wireless,False
+photo,https://www.techradar.com/reviews/nintendo-switch-oled-review,31,Nintendo_Switch_OLED_Model,Nintendo_Switch_OLED_Model,Nintendo_Switch_OLED_Model,Nintendo_Switch_OLED_Model,True
+photo,https://www.techradar.com/reviews/nintendo-switch-oled-review,33,Nintendo_Switch_OLED_Model,Nintendo_Switch_Lite,,Nintendo_Switch_Lite | Nintendo_Switch | Nintendo_Switch_OLED_Model | Steam_Deck | Steam_Deck_OLED,False
+photo,https://www.tomsguide.com/us/xbox-one%2Creview-1948.html,20,Xbox_One,Xbox_One,Roku_XD_2050X,Xbox_One,True
+photo,https://www.tomsguide.com/us/xbox-one%2Creview-1948.html,21,Xbox_One,Xbox_One,Roku_XD_2050X,Xbox_One,True
+photo,https://www.tomsguide.com/reviews/jbl-flip-6,28,JBL_Flip_6,JBL_Flip_5,JBL_Flip_5,JBL_Flip_5 | JBL_Charge_5 | JBL_Flip_6,False
+photo,https://www.tomsguide.com/reviews/jbl-flip-6,31,JBL_Flip_6,JBL_Flip_5,Amazon_Echo,JBL_Flip_5 | JBL_Flip_6 | Amazon_Echo | JBL_Charge_5,False
+photo,https://www.whathifi.com/reviews/jbl-go-4,7,JBL_Go_4,JBL_Go_4,JBL_Go_4,JBL_Go_4 | JBL_Go_3,False
+photo,https://www.whathifi.com/reviews/jbl-go-4,8,JBL_Go_4,JBL_Go_4,JBL_Go_3,JBL_Go_4,True
+photo,https://www.whathifi.com/reviews/jbl-go-4,11,JBL_Go_4,JBL_Go_4,JBL_Go_4,JBL_Go_4 | JBL_Go_3 | bose_soundlink_flex,False
+photo,https://www.soundguys.com/sony-wf-1000xm4-review-53454/,5,Sony_WF-1000XM4_Wireless_Earbuds,Sony_WF-1000XM4_Wireless_Earbuds,Sony_WF-1000XM4_Wireless_Earbuds,Sony_WF-1000XM4_Wireless_Earbuds,False
+photo,https://www.soundguys.com/sony-wf-1000xm4-review-53454/,7,Sony_WF-1000XM4_Wireless_Earbuds,Logitech_MX_Master_3,,Logitech_MX_Master_3 | Switch_Pro_Controller | Beats_Studio3_Wireless,False
+photo,https://www.soundguys.com/sony-wf-1000xm4-review-53454/,8,Sony_WF-1000XM4_Wireless_Earbuds,,,,False
+photo,https://www.soundguys.com/bose-soundlink-flex-review-63268/,3,bose_soundlink_flex,bose_soundlink_flex,bose_soundlink_flex,bose_soundlink_flex | JBL_Flip_5 | JBL_Flip_6 | JBL_Go_4 | JBL_Charge_5,False
+photo,https://www.soundguys.com/bose-soundlink-flex-review-63268/,4,bose_soundlink_flex,bose_soundlink_flex,bose_soundlink_flex,bose_soundlink_flex | JBL_Flip_5,True
+photo,https://www.soundguys.com/bose-soundlink-flex-review-63268/,7,bose_soundlink_flex,bose_soundlink_flex,Roku_XD_2050X,bose_soundlink_flex | Roku_XD_2050X | Xbox_One,False
+photo,https://www.androidcentral.com/oculus-quest-2-review,14,Meta_Quest_2,Meta_Quest_2,Meta_Quest_2,Meta_Quest_2 | Meta_Quest_3 | Razer_DeathAdder_V3_Pro,False
+photo,https://www.androidcentral.com/oculus-quest-2-review,15,Meta_Quest_2,,,,False
+photo,https://www.androidcentral.com/oculus-quest-2-review,21,Meta_Quest_2,,,,False
+photo,https://www.theguardian.com/lifeandstyle/2025/oct/14/vitamix-5200-review-its-a-legend-for-a-reason,1,Vitamix_5200,Vitamix_5200,Vitamix_5200,Vitamix_5200,True
+photo,https://www.theguardian.com/lifeandstyle/2025/oct/14/vitamix-5200-review-its-a-legend-for-a-reason,2,Vitamix_5200,Vitamix_5200,Vitamix_5200,Vitamix_5200,True
+photo,https://www.theguardian.com/lifeandstyle/2025/oct/14/vitamix-5200-review-its-a-legend-for-a-reason,3,Vitamix_5200,,,,False
+photo,https://www.tomsguide.com/reviews/nespresso-vertuo-next,19,Nespresso_Vertuo_Next,Nespresso_Vertuo_Next,Keurig_B70_Platinum,Nespresso_Vertuo_Next,True
+photo,https://www.tomsguide.com/reviews/nespresso-vertuo-next,29,Nespresso_Vertuo_Next,Nespresso_Vertuo_Next,,Nespresso_Vertuo_Next,True
+photo,https://www.tomsguide.com/reviews/nespresso-vertuo-next,32,Nespresso_Vertuo_Next,Nespresso_Vertuo_Next,,Nespresso_Vertuo_Next | Keurig_B70_Platinum,False
+photo,https://www.techradar.com/reviews/dyson-v8,29,Dyson_V8,Dyson_V8,,Dyson_V8 | Dyson_v6_Absolute,False
+photo,https://www.techradar.com/reviews/dyson-v8,31,Dyson_V8,,,,False
+photo,https://www.techradar.com/reviews/dyson-v8,33,Dyson_V8,,,,False
+photo,https://www.tomsguide.com/reviews/sonos-era-100,19,Sonos_Era_100,Sonos_Era_100,Sonos_Era_100,Sonos_Era_100,True
+photo,https://www.tomsguide.com/reviews/sonos-era-100,29,Sonos_Era_100,Sonos_Era_100,JBL_Charge_3,Sonos_Era_100,True
+photo,https://www.tomsguide.com/reviews/sonos-era-100,30,Sonos_Era_100,Google_Home,,Google_Home,False
+photo,https://www.tomsguide.com/reviews/nintendo-switch-lite,19,Nintendo_Switch_Lite,Nintendo_Switch_Lite,Nintendo_Switch,Nintendo_Switch_Lite,True
+photo,https://www.tomsguide.com/reviews/nintendo-switch-lite,32,Nintendo_Switch_Lite,Nintendo_Switch_Lite,Nintendo_Switch_Lite,Nintendo_Switch_Lite | Nintendo_Switch | Nintendo_Switch_OLED_Model | Steam_Deck_OLED | Steam_Deck,False
+photo,https://www.tomsguide.com/reviews/nintendo-switch-lite,34,Nintendo_Switch_Lite,,,,False
+photo,https://gamesbeat.com/meta-quest-3-hands-on-review-a-big-bet-on-mixed-reality/,4,Meta_Quest_3,Meta_Quest_3,Meta_Quest_3,Meta_Quest_3,True
+photo,https://gamesbeat.com/meta-quest-3-hands-on-review-a-big-bet-on-mixed-reality/,8,Meta_Quest_3,Meta_Quest_3,,Meta_Quest_3,True
+photo,https://gamesbeat.com/meta-quest-3-hands-on-review-a-big-bet-on-mixed-reality/,9,Meta_Quest_3,Meta_Quest_3,Meta_Quest_3,Meta_Quest_3,False
+photo,https://www.tomsguide.com/reviews/logitech-mx-master-3,27,Logitech_MX_Master_3,Logitech_MX_Master_3,,Logitech_MX_Master_3,True
+photo,https://www.tomsguide.com/reviews/sony-wh-1000xm4,26,Sony_WH-1000XM4,Sony_WH-1000XM4,Sony_WH-1000XM4,Sony_WH-1000XM4,True
+photo,https://www.whathifi.com/reviews/sony-wh-1000xm5,13,Sony_WH-1000XM5,Bose_QuietComfort_35,,Bose_QuietComfort_35 | Sony_WF-1000XM4_Wireless_Earbuds | Samsung_Galaxy_Buds_Plus,False
+photo,https://www.techadvisor.com/article/717322/dji-mavic-pro-review.html,5,DJI_Mavic_Pro,,,,False
+photo,https://www.tomshardware.com/reviews/razer-deathadder-v3-pro,45,Razer_DeathAdder_V3_Pro,Razer_DeathAdder_V3_Pro,,Razer_DeathAdder_V3_Pro,True
+photo,https://www.techradar.com/reviews/nintendo-switch-oled-review,30,Nintendo_Switch_OLED_Model,Kindle_Fire_HDX_7%22,Kindle_Fire_HDX_7%22,Kindle_Fire_HDX_7%22 | Steam_Deck_OLED | Nintendo_Switch_OLED_Model | Amazon_Kindle_Oasis_%288th_Gen%29 | Nintendo_Switch,False
+photo,https://www.tomsguide.com/reviews/jbl-flip-6,29,JBL_Flip_6,JBL_Flip_6,JBL_Flip_5,JBL_Flip_6,True
+photo,https://www.slashgear.com/mac-pro-2013-hands-on-22302639/,4,Mac_Pro_Late_2013,Mac_Pro_Late_2013,,Mac_Pro_Late_2013 | Sonos_Era_100,False
+photo,https://www.techradar.com/reviews/anker-soundcore-2,29,Anker_Soundcore_2,bose_soundlink_flex,JBL_Go_2,bose_soundlink_flex | JBL_Flip_6 | JBL_Flip_5 | Anker_Soundcore_2 | JBL_Go_2,False
+photo,https://www.techradar.com/reviews/anker-soundcore-2,31,Anker_Soundcore_2,Apple_TV_2nd_Generation,,Apple_TV_2nd_Generation | Anker_Soundcore_2 | bose_soundlink_flex | JBL_Go_4 | JBL_Flip_5,False
+photo,https://www.techradar.com/reviews/anker-soundcore-2,33,Anker_Soundcore_2,Logitech_MX_Master_3,,Logitech_MX_Master_3 | Magic_Mouse_2 | Sony_WF-1000XM3 | Roku_3 | Sony_WF-1000XM4_Wireless_Earbuds,False
+photo,https://www.digitalcameraworld.com/reviews/polaroid-i-2-review,23,Polaroid_I-2,Polaroid_I-2,Polaroid_I-2,Polaroid_I-2,True
+photo,https://www.digitalcameraworld.com/reviews/polaroid-i-2-review,25,Polaroid_I-2,Polaroid_I-2,,Polaroid_I-2 | Razer_DeathAdder_V3_Pro,False
+photo,https://www.digitalcameraworld.com/reviews/polaroid-i-2-review,27,Polaroid_I-2,Polaroid_I-2,,Polaroid_I-2,False
+photo,https://www.androidcentral.com/phones/google-pixel-fold-hands-on,8,Google_Pixel_Fold,Google_Pixel_Fold,,Google_Pixel_Fold | Google_Pixel_7 | Amazon_Kindle_Oasis_%288th_Gen%29 | Nintendo_Switch | Samsung_Galaxy_S21,False
+photo,https://www.androidcentral.com/phones/google-pixel-fold-hands-on,9,Google_Pixel_Fold,Google_Pixel_Fold,,Google_Pixel_Fold | Google_Pixel_7 | Nintendo_Switch_OLED_Model,False
+photo,https://www.androidcentral.com/phones/google-pixel-fold-hands-on,11,Google_Pixel_Fold,,,,False
+group,https://www.tomsguide.com/reviews/logitech-mx-master-3,20/22/27,Logitech_MX_Master_3,Logitech_MX_Master_3,,Logitech_MX_Master_3,True
+group,https://www.tomsguide.com/reviews/sony-wh-1000xm4,20/21/24/26,Sony_WH-1000XM4,Sony_WH-1000XM4,,Sony_WH-1000XM4 | Sony_WH-1000XM5,True
+group,https://www.tomsguide.com/reviews/jbl-flip-5,20/21/25,JBL_Flip_5,JBL_Flip_5,,JBL_Flip_5 | JBL_Flip_6 | bose_soundlink_flex,False
+group,https://www.whathifi.com/google/home-mini/review,6/7/9,Google_Home_Mini,Google_Home_Mini,,Google_Home_Mini,True
+group,https://www.tomsguide.com/news/ps5-hands-on-impressions-heres-what-we-like-and-dont-like-so-far,24/25,PlayStation_5,,,,False
+group,https://www.windowscentral.com/gaming/xbox/xbox-series-x-review,15/16,Xbox_Series_X,Xbox_Series_X,,Xbox_Series_X,True
+group,https://www.dxomark.com/jbl-charge-5-speaker-review-an-excellent-budget-companion-outdoors/,9/11,JBL_Charge_5,JBL_Charge_5,,JBL_Charge_5 | JBL_Flip_6,False
+group,https://www.whathifi.com/reviews/sony-wh-1000xm5,10/12/13,Sony_WH-1000XM5,Bose_QuietComfort_35,,Bose_QuietComfort_35 | Sony_WH-1000XM4 | Sony_WH-1000XM5 | Sony_WF-1000XM4_Wireless_Earbuds,False
+group,https://www.tomsguide.com/reviews/jbl-go-3,26/28/29,JBL_Go_3,JBL_Go_3,,JBL_Go_3 | JBL_Go_4,False
+group,https://www.tomsguide.com/us/bose-quietcomfort-35%2Creview-3713.html,20/21/22,Bose_QuietComfort_35,Bose_QuietComfort_35,,Bose_QuietComfort_35 | Sony_WH-1000XM5 | Sony_WH-1000XM4 | Beats_Studio3_Wireless,False
+group,https://www.techadvisor.com/article/717322/dji-mavic-pro-review.html,4/6/5,DJI_Mavic_Pro,,,,False
+group,https://www.tomshardware.com/reviews/razer-deathadder-v3-pro,46/49/45,Razer_DeathAdder_V3_Pro,Razer_DeathAdder_V3_Pro,,Razer_DeathAdder_V3_Pro,True
+group,https://www.themasterswitch.com/review-google-home,3/4/8,Google_Home,Google_Home,,Google_Home,False
+group,https://www.techradar.com/reviews/nintendo-switch-oled-review,31/33/30,Nintendo_Switch_OLED_Model,Nintendo_Switch_OLED_Model,,Nintendo_Switch_OLED_Model | Nintendo_Switch | Steam_Deck_OLED,False
+group,https://www.tomsguide.com/us/xbox-one%2Creview-1948.html,20/21,Xbox_One,Xbox_One,,Xbox_One,True
+group,https://www.tomsguide.com/reviews/jbl-flip-6,28/31/29,JBL_Flip_6,JBL_Flip_6,,JBL_Flip_6 | JBL_Flip_5 | JBL_Charge_5,False
+group,https://www.whathifi.com/reviews/jbl-go-4,7/8/11,JBL_Go_4,JBL_Go_4,,JBL_Go_4 | JBL_Go_3,False
+group,https://www.soundguys.com/sony-wf-1000xm4-review-53454/,5/7/8,Sony_WF-1000XM4_Wireless_Earbuds,Sony_WF-1000XM4_Wireless_Earbuds,,Sony_WF-1000XM4_Wireless_Earbuds | Sony_WF-1000XM3,False
+group,https://www.soundguys.com/bose-soundlink-flex-review-63268/,3/4/7,bose_soundlink_flex,bose_soundlink_flex,,bose_soundlink_flex | JBL_Flip_5,True
+group,https://www.androidcentral.com/oculus-quest-2-review,14/15/21,Meta_Quest_2,Meta_Quest_2,,Meta_Quest_2 | Meta_Quest_3 | Sony_WH-1000XM4 | Sony_WH-1000XM5 | Beats_Studio3_Wireless,False
+group,https://www.theguardian.com/lifeandstyle/2025/oct/14/vitamix-5200-review-its-a-legend-for-a-reason,1/2/3,Vitamix_5200,Vitamix_5200,,Vitamix_5200,True
+group,https://www.tomsguide.com/reviews/nespresso-vertuo-next,19/29/32,Nespresso_Vertuo_Next,Nespresso_Vertuo_Next,,Nespresso_Vertuo_Next,True
+group,https://www.techradar.com/reviews/dyson-v8,29/31/33,Dyson_V8,Dyson_V8,,Dyson_V8 | Dyson_v6_Absolute,False
+group,https://www.tomsguide.com/reviews/sonos-era-100,19/29/30,Sonos_Era_100,Sonos_Era_100,,Sonos_Era_100 | Google_Home,False
+group,https://www.tomsguide.com/reviews/nintendo-switch-lite,19/32/34,Nintendo_Switch_Lite,Nintendo_Switch_Lite,,Nintendo_Switch_Lite | Nintendo_Switch,False
+group,https://gamesbeat.com/meta-quest-3-hands-on-review-a-big-bet-on-mixed-reality/,4/8/9,Meta_Quest_3,Meta_Quest_3,,Meta_Quest_3,True
+group,https://www.techradar.com/reviews/anker-soundcore-2,29/31/33,Anker_Soundcore_2,bose_soundlink_flex,,bose_soundlink_flex | Anker_Soundcore_2 | JBL_Flip_6 | JBL_Go_4 | JBL_Flip_5,False
+group,https://www.digitalcameraworld.com/reviews/polaroid-i-2-review,23/25/27,Polaroid_I-2,Polaroid_I-2,,Polaroid_I-2,True
+group,https://www.androidcentral.com/phones/google-pixel-fold-hands-on,8/9/11,Google_Pixel_Fold,Google_Pixel_Fold,,Google_Pixel_Fold | Google_Pixel_7 | Amazon_Kindle_Oasis_%288th_Gen%29,False

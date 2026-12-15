@@ -1,6 +1,7 @@
 import {
   loadPhotos,
   rankPhoto,
+  combineViews,
   pickDevice,
   pickVariant,
 } from "./photo-rank.js";
@@ -69,10 +70,10 @@ export function finder({ scan, film, hp }, initial, originalFile) {
  <div id="scanState" hidden><span id="scanStage" role="status"></span><button id="cancelMatch">Stop</button></div>
  <div class="findActions">
  <button class="primary" id="takeProduct">${icon("camera")} Use camera</button>
- <button class="outline" id="addProduct">${icon("image")} Photo or video</button>
+ <button class="outline" id="addProduct">${icon("image")} Photos or video</button>
  </div>
- <input hidden id="findFile" type="file" accept="image/*,video/*,.mov,.webm">
- <p class="findNote">Center one item and show the whole shape. Photos and video stay on this device.</p>
+ <input hidden id="findFile" type="file" multiple accept="image/*,video/*,.mov,.webm">
+ <p class="findNote">Start with one clear photo. For a closer match, select up to four angles of the same item or use a short video. Images stay on this device.</p>
  </div>
  <div class="findList">
  <label for="findQuery">Brand, product or model number</label>
@@ -567,7 +568,7 @@ export function finder({ scan, film, hp }, initial, originalFile) {
       },
     });
   }
-  async function recognize(getFrame, n = 1) {
+  async function recognize(getFrame, n = 1, photos = false) {
     lookup?.abort();
     lookup = new AbortController();
     let sample;
@@ -601,8 +602,10 @@ export function finder({ scan, film, hp }, initial, originalFile) {
       ? directory().catch(() => [])
       : Promise.resolve([]);
     let scene, subject, vision;
+    const frames = [];
     function scan(c) {
-      const timer = setTimeout(() => current.abort(), 30000);
+      scene = subject = null;
+      const timer = setTimeout(() => current.abort(), 45000);
       return Promise.all([
         similar(
           c,
@@ -642,6 +645,11 @@ export function finder({ scan, film, hp }, initial, originalFile) {
           "findTag",
           n === 1 ? "Your photo" : "Checking view " + (i + 1) + " / " + n,
         );
+        if (hosted && n > 1) {
+          frames.push(c);
+          // Grouped photo matching uses only the product's appearance.
+          if (photos) continue;
+        }
         if (hosted && n === 1) {
           step("Comparing photos");
           status("Looking for a match on this device…");
@@ -674,7 +682,10 @@ export function finder({ scan, film, hp }, initial, originalFile) {
         matches.add(best.item);
         if (matches.size === 1) img.src = selected;
       }
-      text("findTag", n === 1 ? "Your photo" : "Video frame");
+      text(
+        "findTag",
+        n === 1 ? "Your photo" : photos ? n + " photos" : "Video frame",
+      );
       if (matches.size === 1 && [...matches][0].family) {
         const d = [...matches][0];
         render([d], "Label match. Check the printed model.");
@@ -693,15 +704,64 @@ export function finder({ scan, film, hp }, initial, originalFile) {
           if (labels.length === 1) online(labels[0], true);
           return;
         }
-        const [nearby, refs] = await (vision ?? scan(sample));
-        if (!alive()) return;
+        const ranks = [],
+          candidates = [],
+          seen = [];
+        let refs = [],
+          nearby = [];
+        const views = frames.length ? frames : [sample];
+        let firstScene;
+        for (const [index, view] of views.entries()) {
+          if (views.length > 1) {
+            const progress = "View " + (index + 1) + " of " + views.length;
+            step(progress);
+            text("findTag", progress);
+            img.src = view.toDataURL("image/jpeg", 0.87);
+          }
+          [nearby, refs] = await (vision ?? scan(view));
+          if (!alive()) return;
+          if (current.signal.aborted) {
+            status("Photo check timed out. Try one photo or search by name.");
+            return;
+          }
+          if (!scene) continue;
+          firstScene ??= scene;
+          // A repeated file or still video frame is only one observation.
+          if (
+            seen.some(
+              (ref) => ref.reduce((sum, x, i) => sum + x * scene[i], 0) > 0.995,
+            )
+          )
+            continue;
+          seen.push(scene);
+          ranks.push(rankPhoto(refs, scene, subject));
+          candidates.push(nearby);
+        }
+        scene = firstScene;
         step("Checking versions");
-        const ranking = scene ? rankPhoto(refs, scene, subject) : [];
+        if (views.length > 1) {
+          text(
+            "findTag",
+            views.length + (photos ? " photos" : " video frames"),
+          );
+          // A lone family guess must not override conflicting angles.
+          nearby =
+            candidates.length === views.length &&
+            candidates.every((r) => r[0]?.id === candidates[0][0]?.id)
+              ? candidates[0]
+              : [];
+        }
+        const ranking = combineViews(ranks);
         if (nearby[0]?.family) {
           const family = nearby[0].family;
           const options = products.filter((r) => r.family === family);
+          const versions = ranks.map((r) => pickVariant(r, family));
           const choice =
-            family === "dualsense" ? "dualsense" : pickVariant(ranking, family);
+            family === "dualsense"
+              ? "dualsense"
+              : versions.every((v) => v === versions[0])
+                ? versions[0]
+                : null;
           const item = options.find((d) => d.id === choice);
           if (item) {
             render(options, "Photo match. Choose another version if needed.");
@@ -727,12 +787,23 @@ export function finder({ scan, film, hp }, initial, originalFile) {
           }
           if (choices.length) {
             status(
-              "Compare the shape and controls. Choose the closest version.",
+              ranking[0]?.score < 0.565
+                ? "Low confidence. Check the shape and controls or try a wider shot."
+                : "Compare the shape and controls. Choose the closest version.",
             );
             webChoices(choices, "Similar products");
-            if (decision.automatic && choices[0].slug === decision.choices[0])
+            if (
+              decision.automatic &&
+              (views.length === 1 || ranks.length >= 2) &&
+              choices[0].slug === decision.choices[0]
+            )
               online(choices[0], false, true);
-            else if (choices.length === 1) online(choices[0], true);
+            else if (
+              choices.length === 1 &&
+              views.length === 1 &&
+              ranking[0]?.score >= 0.565
+            )
+              online(choices[0], true);
             return;
           }
         }
@@ -804,9 +875,40 @@ export function finder({ scan, film, hp }, initial, originalFile) {
   }
   action("addProduct", () => $("findFile").click());
   $("findFile").onchange = (e) => {
-    const file = e.target.files[0];
+    const files = Array.from(e.target.files);
     e.target.value = "";
-    if (file) useFile(file);
+    if (files.length < 2) {
+      if (files.length) useFile(files[0]);
+      return;
+    }
+    clearCamera();
+    lookup?.abort();
+    ++ticket;
+    web.replaceChildren();
+    originalFile = null;
+    if (
+      !hosted ||
+      files.length > 4 ||
+      files.some(
+        (f) =>
+          f.type.startsWith("video/") || /\.(mov|mp4|webm|m4v)$/i.test(f.name),
+      )
+    ) {
+      render([], "Choose up to four photos of one product or a single video.");
+      return;
+    }
+    recognize(
+      async (i) => {
+        const url = URL.createObjectURL(files[i]);
+        try {
+          return frame(await load(url));
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      },
+      files.length,
+      true,
+    );
   };
   action("takeProduct", async () => {
     if (stream) {
