@@ -1,7 +1,7 @@
 import { segment } from "./hull.js";
 
 const median = (list) => [...list].sort((x, y) => x - y)[list.length >> 1];
-function outline(image, threshold) {
+export function outline(image, threshold) {
   const f = segment(image, threshold);
   const x = (f.left + f.right + 1) / 2,
     y = (f.top + f.bottom + 1) / 2;
@@ -15,7 +15,7 @@ function outline(image, threshold) {
 }
 // Compare foreground pixels in centered coordinates. Preserve width changes
 // so a view of a narrow side still differs from a broad face.
-function distance(a, b) {
+export function distance(a, b) {
   let sum = 0,
     union = 0;
   const step = Math.max(1, Math.round(Math.max(a.w, a.h) / 96));
@@ -42,10 +42,10 @@ function distance(a, b) {
     }
   return sum / Math.max(1, union);
 }
-export function inspectOrbit(images, threshold = 36) {
+export function inspectOrbit(images, threshold = 36, prepared = null) {
   if (images.length !== 49)
     throw Error("Expected a full set of 49 video samples.");
-  const all = images.map((i) => outline(i, threshold)),
+  const all = prepared ?? images.map((i) => outline(i, threshold)),
     n = all.length - 1;
   const first = all[0];
   if (all.some((a) => a.w !== first.w || a.h !== first.h))

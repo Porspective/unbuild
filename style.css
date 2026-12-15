@@ -2406,3 +2406,62 @@ dialog.spinDialog {
     font-size: 10px;
   }
 }
+
+#autoPhotos {
+  border-top: 1px solid var(--rule);
+  padding-top: 12px;
+}
+#autoStrip:not(:empty) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 9px;
+}
+#body .autoThumb {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  height: 92px;
+  background: #eaf0ec;
+}
+#body .autoThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.autoThumb img + span {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  border-radius: 4px;
+  padding: 3px 5px;
+  font: 11px var(--mono);
+  color: white;
+  background: #0c2030e0;
+}
+#body .autoThumb[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+}
+#body .autoThumb span {
+  white-space: normal;
+}
+@media (max-width: 625px) {
+  #autoStrip:not(:empty) {
+    gap: 5px;
+  }
+  #body .autoThumb {
+    height: 77px;
+    font-size: 11px;
+  }
+  #autoPhotos b {
+    font-size: 14px;
+  }
+  #body #spinStills {
+    white-space: normal;
+    max-width: 116px;
+  }
+  .autoThumb img + span {
+    font-size: 10px;
+  }
+}

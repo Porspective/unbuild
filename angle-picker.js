@@ -79,7 +79,10 @@ export function picker({ valid, video, showEditor, submit }) {
         return btn;
       }),
     );
-    $("angleMove").hidden = !slots[selected];
+    $("angleMove").hidden = !slots[selected] && $("angleFilm").hidden;
+    text("angleReplace", slots[selected] ? "Replace" : "Add this photo");
+    for (const id of ["angleEarlier", "angleLater", "angleClear"])
+      $(id).hidden = !slots[selected];
     text("stillFor", "For " + angles[selected].toLowerCase());
     $("angleBuild").disabled = !!empty().length;
     help(
@@ -235,7 +238,7 @@ export function picker({ valid, video, showEditor, submit }) {
       eight = false;
       example = false;
     }
-    selected = 0;
+    selected = empty()[0] ?? 0;
     showEditor(true);
     panel.hidden = false;
     $("angleFilm").hidden = !fromFilm;
@@ -245,7 +248,11 @@ export function picker({ valid, video, showEditor, submit }) {
     }
     render(
       fromFilm
-        ? "Pause at each side and use that frame. You can also fill missing sides with photos."
+        ? list.length
+          ? "I picked " +
+            list.length +
+            " views. Check the order, then fill any gaps or replace a photo."
+          : "Choose a view from the video or add a photo."
         : null,
     );
   };

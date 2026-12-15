@@ -8,9 +8,9 @@ export const orbitPanel = `
     <span id="orbitTag">Practice video</span>
   </div>
   <div class="orbitCopy">
-    <h3>Film one full turn</h3>
+    <h3>Film it once</h3>
     <p>Start at the front. Keep the whole object in frame against a plain, contrasting background.</p>
-    <p>Turn it steadily for 8–15 seconds. Keep the camera level, hold the same distance and finish where you started.</p>
+    <p>Make one full turn or pause at each of the four sides. We’ll pick the photos and build your model automatically.</p>
     <div id="orbitButtons">
      <button id="orbitUpload" class="primary">${icon("video")} Choose video</button>
      <button id="orbitCamera" class="outline">${icon("camera")} Use camera</button>

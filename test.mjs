@@ -582,3 +582,85 @@ test("the practice camera uses the orange body finish rather than dark trim", ()
     b = tint & 255;
   assert.ok(r > 100 && r > 2 * g && g > b);
 });
+
+import { selectPhotos } from "./keyframes.js";
+import { cleanBackdrop } from "./backdrop.js";
+const dense = (seq) =>
+  Array.from(
+    { length: 97 },
+    (_, i) => seq[Math.min(seq.length - 1, Math.floor((i * seq.length) / 96))],
+  );
+const held = (count) =>
+  Array.from({ length: count }, (_, k) =>
+    Array([16, 11, 27, 17][k % 4]).fill(orbitInput[k * (count === 8 ? 9 : 18)]),
+  ).flat();
+test("unequal holds automatically produce four or eight actual photos", () => {
+  for (const count of [4, 8]) {
+    const samples = dense(held(count)),
+      result = selectPhotos(samples);
+    assert.equal(result.method, "held");
+    assert.deepEqual(
+      result.ids.map((i) => orbitInput.indexOf(samples[i])),
+      Array.from({ length: count }, (_, k) => (k * 72) / count),
+    );
+  }
+});
+test("partial clips keep likely sides without inventing the fourth", () => {
+  for (const seq of [held(3), orbitInput.slice(0, 36)]) {
+    const result = selectPhotos(dense(seq));
+    assert.equal(result.method, "partial");
+    assert.equal(result.ids.length, 3);
+  }
+  assert.equal(selectPhotos(dense(orbitInput.slice(0, 55))).method, "sides");
+  assert.deepEqual(selectPhotos(Array(97).fill(orbitInput[0])).ids, []);
+});
+test("automatic selection skips blurred frames near the sample times", () => {
+  const blur = frames(160, 160, "assets/spin.mp4", "gblur=sigma=6,");
+  const seq = dense(
+    orbitInput.flatMap((f, i) => [i % 3 === 0 ? blur[i] : f, f]),
+  );
+  const result = selectPhotos(seq);
+  assert.equal(result.ids.length, 24);
+  assert.ok(result.ids.every((k) => !blur.includes(seq[k])));
+  assert.deepEqual(
+    result.ids.map((k) => orbitInput.indexOf(seq[k])),
+    Array.from({ length: 24 }, (_, i) => 3 * i),
+  );
+});
+test("video automatically trims repeated turns and skips short blank gaps", () => {
+  const sequence = [...orbitInput, ...orbitInput],
+    loop = selectPhotos(dense(sequence));
+  assert.equal(loop.trimmed, true);
+  assert.equal(loop.ids.length, 24);
+  assert.ok(loop.ids.every((i) => i < 48));
+  const blank = { w: 160, h: 160, data: new Uint8ClampedArray(160 * 160 * 4) };
+  const seq = dense(
+    orbitInput.map((f, i) => ([12, 13, 39, 40, 41].includes(i) ? blank : f)),
+  );
+  assert.equal(cleanBackdrop(seq), seq);
+  const result = selectPhotos(seq);
+  assert.equal(result.ids.length, 24);
+  assert.ok(result.ids.every((i) => seq[i] !== blank));
+});
+test("perimeter colors normalize without altering originals or a plain backdrop", () => {
+  const image = orbitInput[0];
+  assert.equal(cleanBackdrop([image])[0], image);
+  const w = 100,
+    data = new Uint8ClampedArray(w * w * 4);
+  for (let i = 0; i < w * w; i++) {
+    const x = i % w,
+      y = Math.floor(i / w);
+    data.set(
+      x >= 30 && x < 70 && y >= 30 && y < 70
+        ? [235, 135, 20, 255]
+        : x < 50
+          ? [65, 120, 90, 255]
+          : [90, 190, 180, 255],
+      4 * i,
+    );
+  }
+  const [out] = cleanBackdrop([{ w, h: w, data }]);
+  assert.notEqual(data[0], data[396]);
+  assert.equal(out.data[0], out.data[396]);
+  assert.equal(out.data[4 * 5050], 235);
+});

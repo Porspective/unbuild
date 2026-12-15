@@ -9,9 +9,11 @@ Turn a teardown into a visual reassembly guide. Bring video, ordered photos or a
 Open [Video to 3D](https://porspective.github.io/unbuild/#video) or choose **New teardown → Video to 3D**. Choose a saved clip, try the example or use the camera on a supported browser. Camera access requires permission on HTTPS or localhost. The recorder requests video only and stops at 30 seconds. Keep the tab visible while recording.
 
 1. Set the intact object against a plain contrasting background. Frame the whole object with space around it.
-2. Start at the front. Keep a constant distance and height. Turn the object once in 8–15 seconds, keeping hands out of frame. Stop on the starting view.
-3. The scanner checks 49 samples and picks 24 views for the outer mesh. It can skip pauses and compensate for some image shake. Compare the rotating shape with the source. **Export GLB** here saves the scanned surface. **Exploded view** creates a separate illustrative assembly.
-4. If the scan fails, trim to one turn or pick four views manually. Edited footage, camera motion, symmetry, busy backgrounds, reflections and uneven speed can still cause bad models or rejection. Use **Analyze a teardown** for footage of parts being removed.
+2. Start at the front and turn the object once in 8–15 seconds. Keep the camera at the same height and distance. You can also pause at four sides or eight evenly spaced angles. Move your hands out of view at each stop.
+3. The scanner checks 97 video samples for a clear subject, sharp edges and changes in viewpoint. It picks 24 views from a continuous turn or one photo per recognized stop. It builds the model automatically and shows the key photos with timestamps. Select one to compare it with the rotating shape. **Export GLB** saves the outer surface. **Exploded view** creates a separate illustrative assembly.
+4. If you see three suggested sides, choose **Add missing view**. Check the order, then use a paused frame or add one photo. You can also trim the video under **Adjust the scan**. Use **Analyze a teardown** for footage of parts being removed.
+
+The scanner estimates angles from timing and outline changes. It assumes the first view faces front. Check the order if you turn the other way. Strong reflections, clutter, cuts, changes of distance or a nearly symmetrical shape can produce a bad model or prevent a scan. Four views give a rough shape.
 
 ## Exploded blueprint
 
@@ -30,7 +32,7 @@ Open **New teardown → Photos to 3D**. To see how it works, choose **Try exampl
 3. Choose **Build 3D model**. The model turns automatically unless your device requests reduced motion. Pause, drag or use the arrow keys to inspect a side. The source slider lines the model up with an input view. Switch to **Shape** to see the geometry without color.
 4. **Export GLB** saves a colored mesh with a 12-second turntable animation. Choose the Turntable animation if your viewer opens on a still frame. **Start a teardown** keeps your scan with the steps you record next. To add a scan to an existing guide, choose **3D → Scan object in 3D → Photos**. Guide backups include the reference photos.
 
-If you already have a video, choose **Video**. The automatic scan expects a slow, even 360° turn. Use **Adjust the scan** to trim the clip to one turn. If the camera speed varies, choose **Pick four frames from this video**. Pause on each side and press **Use paused frame**. A photo can fill a missing view. The browser has to be able to play the clip first.
+If you already have a video, choose **Video**. The scanner picks photos for you. To make a correction, choose **Edit photos** or **Edit four sides**. Editing four sides from a 24-view turn builds a new four-photo model. Cancel to keep the original scan.
 
 For a protruding round part, face it toward the first photo. If both sides show a matching change in thickness and the front shows a circular edge, the scanner fits a round profile. If it trims away another feature, choose **Adjust the scan → Round features → Off → Rebuild**. Compare the result from the side.
 

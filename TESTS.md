@@ -2,7 +2,18 @@
 
 December 14, 2026 · Chrome desktop, macOS
 
-## Video to 3D
+## Automatic photo selection
+
+Chrome processed 36 saved clips through the video upload control. It exported 29 animated models without manual input. These are development cases with repeated subjects. The count measures whether a file was produced, not geometric accuracy.
+
+- Fifteen practice camera clips exported. These covered the original turn, reverse direction, a pause, added shake, uneven speed, portrait, landscape, uneven holds on four and eight sides, stopping on the fourth side, periodic blur, short blank gaps, two matching turns, a two-color background and blank ends.
+- Fourteen videos assembled from COIL-100 photographs exported. Object 68 needed the automatic four-view fallback. The other 13 used 24 views. The source photographs were taken under controlled conditions. They do not establish performance on handheld phone video.
+- The scanner kept three suggested sides from a half turn, an incomplete trim and a three-stop recording. It blocked export until a fourth view was available. In a 375-pixel browser window, adding the missing photo to the half turn produced a four-view model. The cut, reversed path, static video and changing HP teardown produced no scan.
+- A simulated camera stream went through Chrome's MP4 recorder and the same picker. Blender checked all 29 upload results and the recorded example for closed manifold edges, positive signed volume and a complete turn over 12 seconds. Physical phone capture remains unverified.
+
+Run `npm test` with FFmpeg installed. The selection tests include alternating blurred frames, automatic trimming, held views, brief dropouts, missing views and background filtering. The app estimates relative view order. It cannot identify a specific product's front or guarantee an accurate shape from sparse views.
+
+## Previous video selection (446cc5c)
 
 Chrome on macOS ran the upload path with a rendered camera clip and six edited variants. The full turn, reverse, hold, added shake, portrait, landscape and uneven-speed clips all exported. The uneven-speed mesh still showed distortion. The scanner rejected a static clip, half-turn, incomplete trim, two turns, a reversed path, a cut and the HP teardown. Trimming the two-turn clip to a single turn recovered a scan. These are development fixtures. The checks cannot catch every bad turn.
 
@@ -28,7 +39,7 @@ The photo tests cover missing or duplicate views, mixed crops, rearranging and r
 
 ## Earlier fixed-interval video benchmark
 
-The numbers below describe the previous 24-frame sampler in commit 03d5caa. The new video path checks 49 timestamps before picking 24 views. Its selection can change, so the other angles are no longer a strictly held-out test.
+The numbers below describe the previous 24-frame sampler in commit 03d5caa. The current path samples 97 timestamps before choosing views. Its selection can change, so the other angles are no longer a strictly held-out test.
 
 The [practice camera](https://porspective.github.io/unbuild/#spin) starts with a rendered 72-frame video. In Chrome it produced a 91,052-triangle colored mesh from 24 frames. The solver has no source mesh. It uses a round feature detector developed on this example. Turn off the colors with **Shape**. Download the GLB and run `node check-spin.mjs Object-scan.glb` with FFmpeg on PATH. The script projects the exported triangles back onto the other 48 views. The practice camera averaged 97.3% silhouette intersection over union in this check.
 

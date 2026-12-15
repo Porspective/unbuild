@@ -1,5 +1,7 @@
 import { orbitPanel, orbitCamera } from "./orbit-capture.js";
-import { inspectOrbit, alignedFrames } from "./orbit.js";
+import { alignedFrames } from "./orbit.js";
+import { selectPhotos } from "./keyframes.js";
+import { cleanBackdrop } from "./backdrop.js";
 import { blueprint } from "./sheet-loader.js";
 import { picker, pickerHTML } from "./angle-picker.js";
 import {
@@ -62,7 +64,11 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
     </div>
    </div>
    <div id="spinError" role="alert" hidden></div>
-   <button class="outline" id="spinStills" hidden>Pick four frames from this video</button>
+   <section id="autoPhotos" hidden>
+     <div class="row"><div><b id="autoTitle"></b><div id="autoCaption" class="spinNote"></div></div>
+       <button class="outline" id="spinStills">Edit photos</button></div>
+     <div id="autoStrip"></div>
+   </section>
    <details id="spinAdjust"><summary>Adjust the scan</summary>
      <div class="spinSettings">
        <label>Outline threshold<input id="spinThreshold" type="range" min="10" max="110" value="36"></label>
@@ -185,12 +191,84 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
     },
     submit: photos,
   });
-  action("spinPhotos", () => edit());
+  action("spinPhotos", () =>
+    picks?.cards.length ? $("spinStills").click() : edit(),
+  );
   action("spinEdit", () => edit(frames, isDemo));
-  action("spinStills", () => edit([], false, true));
+  let picks = null,
+    retry = null;
+  function paintPicks() {
+    const panel = $("autoPhotos"),
+      row = $("autoStrip");
+    panel.hidden = !picks;
+    row.replaceChildren();
+    if (!picks) return;
+    const { cards, method, count } = picks;
+    const partial = cards.length < 4;
+    text(
+      "autoTitle",
+      partial
+        ? cards.length
+          ? "Found " + cards.length + " of 4 sides"
+          : "No reliable set of photos"
+        : count + " photos selected automatically",
+    );
+    text(
+      "autoCaption",
+      partial
+        ? cards.length
+          ? "If you started at the front and moved right, add the left side."
+          : "Try trimming the video or add your own views."
+        : method === "orbit"
+          ? "Four key views shown. Select one to check it against the scan."
+          : "Estimated sides in video order. Check that the first view faces front.",
+    );
+    text(
+      "spinStills",
+      partial && cards.length
+        ? "Add missing view"
+        : cards.length
+          ? count === 24
+            ? "Edit four sides"
+            : "Edit photos"
+          : "Choose manually",
+    );
+    if (!cards.length) return;
+    for (let k = 0; k < Math.max(4, cards.length); k++) {
+      const button = document.createElement("button"),
+        card = cards[k];
+      button.className = "autoThumb";
+      const caption = document.createElement("span");
+      if (card) {
+        const img = new Image();
+        img.src = card.url;
+        img.alt = "Video frame " + (k + 1);
+        caption.textContent = card.time.toFixed(2) + " s";
+        button.append(img);
+        button.onclick = () => {
+          if (!ready) return $("spinStills").click();
+          slider.value = card.index;
+          source(true);
+          for (const b of row.children) press(b, b === button);
+        };
+      } else {
+        caption.textContent = "+ Missing side";
+        button.onclick = () => $("spinStills").click();
+      }
+      button.append(caption);
+      row.append(button);
+    }
+  }
+  action("spinStills", () => {
+    const selected = picks?.cards.map((c) => c.url) || [];
+    if (selected.length >= 4 && result?.reverse)
+      selected.splice(1, selected.length - 1, ...selected.slice(1).reverse());
+    edit(selected, false, true);
+  });
   async function photos(list, demo) {
     releaseVideo();
     videoMode = false;
+    picks = retry = null;
     turnNote = "";
     isDemo = demo;
     frames = [];
@@ -250,9 +328,9 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
     $("spinAdvice").hidden = videoMode;
     $("spinVideoNote").hidden = !videoMode;
     if (!ready) display.play(false);
-    $("spinEdit").hidden = busy || ![4, 8].includes(frames.length);
-    $("spinStills").hidden =
-      busy || !videoURL || isDemo || $("spinTrim").hidden;
+    $("spinEdit").hidden = videoMode || busy || ![4, 8].includes(frames.length);
+    if (busy) $("autoPhotos").hidden = true;
+    else paintPicks();
     $("spinPlay").disabled = !ready;
     $("spinPhotos").disabled = busy;
     text("spinStatus", msg);
@@ -286,15 +364,10 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
     mesh = result = null;
     text("spinScore", "");
     state(false, "Scan needs attention");
-    text(
-      "spinError",
-      e.message +
-        (!isDemo && !$("spinTrim").hidden
-          ? " You can pick the four sides from the video below."
-          : ""),
-    );
+    text("spinError", e.message);
     $("spinError").hidden = false;
-    $("spinAdjust").open = !!images.length || !$("spinTrim").hidden;
+    $("spinAdjust").open =
+      !picks?.cards.length && (!!images.length || !$("spinTrim").hidden);
     if (videoMode) {
       $("spinSplit").hidden = true;
       $("spinError").scrollIntoView({ block: "nearest" });
@@ -365,6 +438,11 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
     try {
       const output = await compute();
       if (!valid()) return;
+      if (videoMode && frames.length < 24 && output.overlap < 0.78)
+        throw Error(
+          "The chosen photos disagree. Check the sides before exporting.",
+        );
+      retry = null;
       result = output;
       mesh = result.mesh;
       display.load(mesh);
@@ -397,6 +475,23 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
         $("spinError").hidden = false;
       }
     } catch (e) {
+      if (valid() && retry) {
+        const fallback = retry;
+        retry = null;
+        turnNote = "Using four side views";
+        picks.count = 4;
+        picks.method = "fallback";
+        picks.cards = picks.cards.filter(
+          (c, i) => i % (picks.cards.length / 4) === 0,
+        );
+        picks.cards.forEach((c, i) => (c.index = i));
+        try {
+          return await decode(fallback);
+        } catch (err) {
+          fail(err);
+          return;
+        }
+      }
       fail(e);
     }
   }
@@ -432,13 +527,16 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
       $("spinSource").width = 1;
       text("spinCount", "");
       text("spinScore", "");
-      state(true, "Checking the turn…");
+      picks = retry = null;
+      state(true, "Finding clear photos…");
       const list = [];
-      const samples = [];
-      for (let i = 0; i <= 48; i++) {
-        const time = Math.min(b - 0.01, a + ((b - a) * i) / 48 + 0.006);
+      const samples = [],
+        times = [];
+      for (let i = 0; i <= 96; i++) {
+        const time = Math.min(b - 0.01, a + ((b - a) * i) / 96 + 0.006);
         await seek(video, time, signal);
         if (!valid()) return;
+        times.push(time);
         list.push(snap(video, 240));
         const im = await load(list.at(-1));
         if (!valid()) return;
@@ -448,20 +546,65 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
           c.width = im.width;
           c.height = im.height;
           c.getContext("2d").drawImage(im, 0, 0);
-          text("spinCount", Math.round((i * 100) / 48) + "%");
+          text("spinCount", Math.round((i * 100) / 96) + "%");
         }
-        text("spinStatus", "Checking view " + (i + 1) + " of 49…");
+        text("spinStatus", "Finding clear photos · " + (i + 1) + " of 97");
       }
       await seek(video, a + 0.006, signal);
       if (!valid()) return;
-      const turn = inspectOrbit(samples, +$("spinThreshold").value);
-      const { urls, active } = alignedFrames(
-        turn.views,
-        turn.selected.map((i) => list[i]),
+      const threshold = +$("spinThreshold").value;
+      const clean = cleanBackdrop(samples, threshold);
+      const turn = selectPhotos(clean, threshold);
+      const ids = turn.ids;
+      const cards = ids.flatMap((id, index) =>
+        ids.length > 8 && index % (ids.length / 4) !== 0
+          ? []
+          : [{ url: list[id], time: times[id], index }],
       );
+      picks = { cards, count: ids.length, method: turn.method };
+      if (turn.method === "partial")
+        throw Error(
+          ids.length
+            ? "This turn looks incomplete. The suggested photos are saved below."
+            : turn.reason,
+        );
+      const raw = ids.map((i) => list[i]);
+      const urls = raw.slice();
+      if (clean !== samples) {
+        const canvas = document.createElement("canvas"),
+          ctx = canvas.getContext("2d");
+        canvas.width = clean[0].w;
+        canvas.height = clean[0].h;
+        ids.forEach((id, k) => {
+          ctx.putImageData(
+            new ImageData(clean[id].data, canvas.width, canvas.height),
+            0,
+            0,
+          );
+          urls[k] = canvas.toDataURL("image/jpeg", 0.94);
+        });
+      }
+      let active = false;
+      if (ids.length === 24) {
+        const registered = alignedFrames(turn.views, urls);
+        active = registered.active;
+        urls.splice(0, urls.length, ...registered.urls);
+      }
+      if (ids.length > 4)
+        retry = cards
+          .filter((c, i) => i % (cards.length / 4) === 0)
+          .map((c) => urls[c.index]);
       turnNote = [
-        active ? "Stabilized" : "",
-        turn.paused ? "Skipped pauses" : "",
+        turn.method === "held"
+          ? "Held views"
+          : turn.method === "sides"
+            ? "Four sides"
+            : null,
+        turn.trimmed ? "Auto-trimmed" : null,
+        clean !== samples ? "Filtered background" : null,
+        active ? "Stabilized" : null,
+        turn.paused ? "Skipped pauses" : null,
+        turn.improved ? "Sharper frames" : null,
       ]
         .filter(Boolean)
         .join(" · ");
@@ -471,6 +614,7 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
     }
   }
   async function openClip(file, recordedDuration = 0) {
+    picks = retry = null;
     videoMode = true;
     turnNote = "";
     $("spinAdjust").open = false;
