@@ -1,0 +1,434 @@
+import {
+  $,
+  action,
+  show,
+  close,
+  icon,
+  load,
+  text,
+  camera,
+  stop,
+  escape,
+} from "./common.js";
+import { event, seek } from "./capture.js";
+import { keyboard, laptop, identify, searchCatalog } from "./catalog.js";
+import { steps, importStep } from "./guide-steps.js";
+import { blueprint } from "./sheet-loader.js";
+import { visualMatch, readLabel } from "./product-vision.js";
+
+let imported = globalThis.privateOrtho?.() ?? null;
+const media = (url) => globalThis.productImages?.[url] ?? url;
+const evidence = (matches) =>
+  matches.length > 1
+    ? "Several possible matches. Check the label."
+    : "Possible match. Check the model before continuing.";
+export function finder({ scan, film, hp }, initial, originalFile) {
+  const ctrl = new AbortController(),
+    { signal } = ctrl;
+  let stream,
+    ticket = 0,
+    cad = imported,
+    preview;
+  function stopCam() {
+    if (stream) stop(stream);
+    stream = null;
+    if (preview) preview.srcObject = null;
+  }
+  const valid = show(
+    "Find your product",
+    `
+ <section id="finder">
+ <div class="findGrid">
+ <div class="findInput">
+ <div class="productStage">
+  <img id="findPhoto" alt="Exploded layout of the Adafruit keyboard">
+  <video hidden id="findPreview" muted playsinline></video>
+  <span id="findTag">Adafruit 4×12 Ortho</span>
+ </div>
+ <div class="findActions">
+ <button class="primary" id="takeProduct">${icon("camera")} Use camera</button>
+ <button class="outline" id="addProduct">${icon("image")} Photo or video</button>
+ </div>
+ <input hidden id="findFile" type="file" accept="image/*,video/*,.mov,.webm">
+ <p class="findNote">Keep the model number in focus. Photos and video stay on this device.</p>
+ </div>
+ <div class="findList">
+ <label for="findQuery">Brand, product or model number</label>
+ <input id="findQuery" type="search" autocomplete="off" placeholder="Try A2846 or 4×12 Ortho">
+ <p id="findFeedback" role="status"></p>
+ <div id="matches"></div>
+ </div></div>
+ <div id="foundProduct" hidden></div>
+ <footer class="findFoot"><b>Working from scratch?</b><button id="lookupScan">Scan in 3D</button><button id="lookupFilm">Analyze a teardown</button></footer>
+ <small class="findCredit">Keyboard images by <a href="https://learn.adafruit.com/4x12-ortho-mechanical-keyboard" target="_blank" rel="noopener">Ruiz Brothers / Adafruit</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a></small>
+ </section>`,
+    true,
+    () => {
+      ticket++;
+      stopCam();
+      ctrl.abort();
+      $("modal").classList.remove("lookupDialog");
+    },
+  );
+  $("modal").classList.add("lookupDialog");
+  const status = (msg) => text("findFeedback", msg),
+    query = $("findQuery"),
+    img = $("findPhoto"),
+    result = $("foundProduct"),
+    list = $("matches");
+  preview = $("findPreview");
+  img.src = media("assets/products/k532.jpg");
+  function clearCamera() {
+    stopCam();
+    preview.hidden = true;
+    img.hidden = false;
+    $("takeProduct").innerHTML = icon("camera") + " Use camera";
+  }
+  function render(items, msg) {
+    status(msg);
+    list.replaceChildren();
+    for (const d of items) {
+      const b = document.createElement("button");
+      b.className = "matchItem";
+      b.dataset.id = d.id;
+      b.innerHTML =
+        (d.image
+          ? '<img alt="" src="' + media(d.image) + '">'
+          : '<span class="productIcon">' + icon("layers") + "</span>") +
+        "<span><b>" +
+        escape(d.name) +
+        "</b><small>" +
+        escape(d.kind) +
+        "</small></span>" +
+        icon("next");
+      b.onclick = () => openItem(d);
+      list.append(b);
+    }
+    if (!items.length) {
+      const p = document.createElement("p");
+      p.className = "findNote";
+      p.textContent =
+        "Try another label or use the scan tools below. An unknown device won’t get a guessed repair guide.";
+      list.append(p);
+    }
+  }
+  function search() {
+    ticket++;
+    clearCamera();
+    const items = searchCatalog(query.value);
+    render(
+      items,
+      query.value.trim()
+        ? items.length
+          ? "Select your exact model."
+          : "No match in this library."
+        : "Try a guide or scan a label.",
+    );
+  }
+  query.oninput = search;
+  query.onkeydown = (e) => {
+    if (e.key === "Enter" && list.children.length === 1)
+      list.querySelector("button")?.click();
+  };
+  function startFilm() {
+    const file = originalFile;
+    close();
+    film(file);
+  }
+  action("lookupScan", () => {
+    close();
+    scan(originalFile);
+  });
+  action("lookupFilm", startFilm);
+  function openItem(d) {
+    ticket++;
+    clearCamera();
+    $("finder").querySelector(".findGrid").hidden = true;
+    result.hidden = false;
+    result.innerHTML =
+      '<button id="backFinder">' +
+      icon("back") +
+      ' All products</button><div class="refHeader"><div><h2>' +
+      escape(d.name) +
+      "</h2><p>" +
+      escape(d.hint) +
+      "</p></div></div>" +
+      (d.ids ? '<p class="refCodes">' + d.ids.join(" · ") + "</p>" : "") +
+      '<div class="refLinks">' +
+      d.links
+        .map(
+          ([label, url]) =>
+            '<a href="' +
+            url +
+            '" target="_blank" rel="noopener noreferrer">' +
+            label +
+            " ↗</a>",
+        )
+        .join("") +
+      '</div><section id="refBody"></section>';
+    $("modal").scrollTop = 0;
+    action("backFinder", () => {
+      result.hidden = true;
+      $("finder").querySelector(".findGrid").hidden = false;
+    });
+    if (d === laptop) {
+      $("refBody").innerHTML =
+        '<img class="guideLaptop" alt="LaptopMedia HP Pavilion example" src="' +
+        media(d.image) +
+        '"><p>Reviewed film and estimated part shapes. Screws and cables are omitted. This is a family reference, not a confirmed model match.</p><button class="primary" id="openHP">Open filmed guide</button>';
+      action("openHP", () => {
+        close();
+        hp();
+      });
+    } else if (d === keyboard) keyboardGuide();
+    else
+      $("refBody").innerHTML =
+        '<p class="findNote">Manual lookup only. Check the model and revision in the linked documentation. You can add a recording of your own teardown below.</p>';
+  }
+  function keyboardGuide() {
+    let reverse = false,
+      index = 0;
+    $("refBody").innerHTML = `<div class="refGrid">
+   <div><button class="refModel" id="refModel"><img src="${media("assets/products/k532.jpg")}" alt="Keyboard assembly"><span>Explore in 3D ↗</span></button>
+    <small id="modelKind"></small>
+    <details id="cadMenu"><summary>Use original CAD</summary>
+    <p>Download the maker’s <a href="https://cdn-learn.adafruit.com/assets/assets/000/141/542/original/CAD.zip?1765220906" target="_blank" rel="noopener">CAD archive</a>, unzip it, then select 4x12 Ortho Keyboard.step. It stays on this device.</p>
+    <input type="file" id="cadFile" accept=".step,.stp"><p id="cadMsg" role="status"></p></details></div>
+   <div class="refSteps">
+    <div class="seg"><button id="takeApart">Disassemble</button><button id="putBack">Reassemble</button></div>
+    <small id="stepKind"></small><h3 id="stepName"></h3><p id="stepText"></p>
+    <button id="showLayer" class="outline">Highlight in 3D</button>
+    <div class="row"><button id="prevRef">Previous</button><button id="nextRef" class="primary">Next step</button></div>
+   </div></div><p class="findNote">The removal order is inferred from the maker’s assembly steps. The model omits wires and fasteners. Check the original guide before moving parts.</p>`;
+    function state() {
+      const step = steps[index];
+      text("stepName", step[1]);
+      text("stepText", step[reverse ? 3 : 2]);
+      text(
+        "stepKind",
+        (reverse ? "Assembly guide" : "Suggested removal") +
+          " · " +
+          (reverse ? 8 - index : index + 1) +
+          " of 8",
+      );
+      $("takeApart").setAttribute("aria-pressed", !reverse);
+      $("putBack").setAttribute("aria-pressed", reverse);
+      $("prevRef").disabled = index === (reverse ? 7 : 0);
+      text(
+        "nextRef",
+        index === (reverse ? 0 : 7)
+          ? reverse
+            ? "Back to start"
+            : "Reassemble"
+          : "Next step",
+      );
+      text(
+        "modelKind",
+        cad
+          ? "Original STEP · 918 meshes in 8 groups"
+          : "Simplified 3D model · CAD dimensions",
+      );
+    }
+    action("takeApart", () => {
+      reverse = false;
+      index = 0;
+      state();
+    });
+    action("putBack", () => {
+      reverse = true;
+      index = 7;
+      state();
+    });
+    action("prevRef", () => {
+      index += reverse ? 1 : -1;
+      state();
+    });
+    action("nextRef", () => {
+      if (index === (reverse ? 0 : 7)) reverse = !reverse;
+      else index += reverse ? -1 : 1;
+      state();
+    });
+    const guide = () => ({
+      cad,
+      reverse,
+      layer: steps[index][0],
+      change: (layer, direction) => {
+        if (!valid() || !$("stepName")) return;
+        index = steps.findIndex((s) => s[0] === layer);
+        reverse = direction;
+        state();
+      },
+    });
+    action("refModel", () => blueprint("ortho", null, null, guide()));
+    action("showLayer", () => blueprint("ortho", null, null, guide()));
+    if (location.protocol === "file:") $("cadMenu").hidden = true;
+    $("cadFile").onchange = async (e) => {
+      const input = e.target,
+        file = input.files[0];
+      if (!file) return;
+      const live = () => valid() && input.isConnected;
+      input.disabled = true;
+      text("cadMsg", "Verifying the file and reading the parts…");
+      try {
+        const data = await importStep(file, signal);
+        if (live()) {
+          cad = imported = data;
+          state();
+          text(
+            "cadMsg",
+            "Verified. Open the 3D view to inspect the original parts.",
+          );
+        }
+      } catch (e) {
+        if (live()) text("cadMsg", e.message);
+      } finally {
+        if (live()) {
+          input.disabled = false;
+          input.value = "";
+        }
+      }
+    };
+    state();
+  }
+  function frame(src) {
+    const c = document.createElement("canvas"),
+      w = src.videoWidth || src.naturalWidth,
+      h = src.videoHeight || src.naturalHeight;
+    if (!w || !h || Math.max(w / h, h / w) > 6) throw Error();
+    const factor = Math.min(1, 1500 / Math.max(w, h));
+    c.width = Math.round(w * factor);
+    c.height = Math.round(h * factor);
+    c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+    return c;
+  }
+  async function recognize(getFrame, n = 1) {
+    const id = ++ticket,
+      alive = () => valid() && ticket === id;
+    query.value = "";
+    render([], "Checking the product…");
+    list.replaceChildren();
+    const matches = new Set();
+    let best,
+      failed = false,
+      selected;
+    try {
+      for (let i = 0; i < n; i++) {
+        const c = await getFrame(i);
+        if (!alive()) return;
+        img.src = c.toDataURL("image/jpeg", 0.87);
+        img.alt = "Your product";
+        text(
+          "findTag",
+          n === 1 ? "Your photo" : "Checking view " + (i + 1) + " / " + n,
+        );
+        const vis = await visualMatch(c).catch(() => null);
+        if (!alive()) return;
+        if (vis && (!best || vis.score > best.score)) {
+          best = vis;
+          selected = img.src;
+        }
+        if ((!vis || vis.score < 15) && location.protocol !== "file:") {
+          status("Reading model numbers on this device…");
+          try {
+            const label = await readLabel(c);
+            if (!alive()) return;
+            identify(label).forEach((d) => matches.add(d));
+          } catch {
+            failed = true;
+          }
+        }
+        if (n === 1 || matches.size || best?.score >= 20) break;
+      }
+      if (!alive()) return;
+      if (best) {
+        matches.add(best.item);
+        if (matches.size === 1) img.src = selected;
+      }
+      text("findTag", n === 1 ? "Your photo" : "Video frame");
+      render(
+        [...matches],
+        matches.size
+          ? (best ? "Visual match. " : "Label match. ") + evidence([...matches])
+          : failed
+            ? "Label reader unavailable. Type the model number."
+            : "No reliable match. Try a close-up of the model number.",
+      );
+    } catch {
+      if (alive())
+        render([], "Couldn’t read this file. Try a clear product photo.");
+    }
+  }
+  async function useFile(file) {
+    clearCamera();
+    originalFile = null;
+    const url = URL.createObjectURL(file),
+      movie = document.createElement("video");
+    try {
+      if (
+        file.type.startsWith("video/") ||
+        /\.(mov|mp4|webm|m4v)$/i.test(file.name)
+      ) {
+        originalFile = file;
+        movie.muted = true;
+        movie.playsInline = true;
+        await recognize(async (i) => {
+          if (!i)
+            await event(movie, "loadeddata", () => (movie.src = url), signal);
+          await seek(
+            movie,
+            Math.max(0, movie.duration * [0.04, 0.35, 0.62, 0.86][i]),
+            signal,
+          );
+          return frame(movie);
+        }, 4);
+      } else await recognize(async () => frame(await load(url)));
+    } finally {
+      movie.removeAttribute("src");
+      movie.load();
+      URL.revokeObjectURL(url);
+    }
+  }
+  action("addProduct", () => $("findFile").click());
+  $("findFile").onchange = (e) => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (file) useFile(file);
+  };
+  action("takeProduct", async () => {
+    if (stream) {
+      if (preview.readyState < 2) return;
+      const c = frame(preview);
+      clearCamera();
+      originalFile = null;
+      recognize(() => c);
+      return;
+    }
+    const id = ++ticket;
+    try {
+      const feed = await camera();
+      if (id !== ticket || !valid()) {
+        stop(feed);
+        return;
+      }
+      stream = feed;
+      preview.srcObject = feed;
+      preview.hidden = false;
+      img.hidden = true;
+      await preview.play();
+      if (id === ticket && valid()) {
+        text("takeProduct", "Identify product");
+        text("findTag", "Show the model label");
+      }
+    } catch (e) {
+      if (id === ticket && valid()) {
+        clearCamera();
+        status(e.message);
+      }
+    }
+  });
+  if (location.protocol === "file:")
+    $("finder").querySelector(".findNote").textContent =
+      "Use the hosted app for text recognition and STEP import. You can type a model number here.";
+  search();
+  if (initial) openItem(initial);
+}

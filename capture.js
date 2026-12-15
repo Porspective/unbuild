@@ -114,6 +114,14 @@ export function capture(open, orbit, hasScan = false) {
       (hasScan
         ? "<p>Your 3D scan is ready. Add the teardown video or photos for that object to save them together.</p>"
         : "<p>Choose a video of a teardown or assembly. A clear pause after each change gives the best results.</p>") +
+        (!hasScan
+          ? choice(
+              "useProduct",
+              "locate",
+              "Find a product",
+              "Read a model label, match a photo or open a guide.",
+            )
+          : "") +
         choice(
           "useVideo",
           "video",
@@ -157,6 +165,7 @@ export function capture(open, orbit, hasScan = false) {
       cleanup,
     );
     const valid = isCurrent;
+    if (!hasScan) action("useProduct", () => $("identify").click());
     action("realExample", async () => {
       const el = $("realExample");
       el.disabled = true;

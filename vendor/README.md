@@ -5,3 +5,8 @@ npm install --no-save three@0.169.0 esbuild@0.25.0
 ./node_modules/.bin/esbuild entry.mjs --bundle --format=esm --minify --outfile=three.js
 ```
 Remove trailing spaces from generated shader lines before committing.
+
+## Optional browser workers
+
+- Label recognition uses [Tesseract.js 6.0.1](https://github.com/naptha/tesseract.js), [Tesseract.js Core 6.1.2](https://www.npmjs.com/package/tesseract.js-core/v/6.1.2) and [English data 1.0.0](https://www.npmjs.com/package/@tesseract.js-data/eng/v/1.0.0) from 4.0.0_best_int. See labels/LICENSE-tess and bundle notices.
+- STEP import uses [occt-import-js 0.0.23](https://www.npmjs.com/package/occt-import-js/v/0.0.23) with Open CASCADE. See the LGPL licenses in step/, [project sources and build instructions](https://github.com/kovacsv/occt-import-js) and [OCCT sources](https://github.com/Open-Cascade-SAS/OCCT). The JavaScript loader has an ES module export. The separately loaded WebAssembly file can be replaced with a compatible build.

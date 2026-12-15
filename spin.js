@@ -1,3 +1,4 @@
+import { visualMatch } from "./product-vision.js";
 import { orbitPanel, orbitCamera } from "./orbit-capture.js";
 import { alignedFrames } from "./orbit.js";
 import { selectPhotos } from "./keyframes.js";
@@ -22,7 +23,14 @@ import { sample } from "./vision.js";
 import { segment, buildScan } from "./hull.js";
 import { viewer, spinGLB } from "./spin-mesh.js";
 
-export function spinStudio(guide, attach, start, showPhotos = false) {
+export function spinStudio(
+  guide,
+  attach,
+  start,
+  showPhotos = false,
+  findGuide = null,
+) {
+  let currentUpload;
   let display,
     worker,
     images = [],
@@ -45,6 +53,7 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
     <div class="tools"><button id="spinExample">Example</button><button class="outline" id="spinAdd">New video</button><button class="primary" id="spinPhotos">${icon("plus")} Photos</button></div>
     <input type="file" hidden id="spinFile" accept="video/*,.mov,.mp4,.webm,.m4v">
    </div>
+   <button class="primary" id="matchedGuide" hidden></button>
    <div class="spinSplit" id="spinSplit">
     <div class="spinBoard" id="studio">
       <div class="plotField"></div>
@@ -270,6 +279,8 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
     edit(selected, false, true);
   });
   async function photos(list, demo) {
+    currentUpload = null;
+    $("matchedGuide").hidden = true;
     releaseVideo();
     videoMode = false;
     picks = retry = null;
@@ -534,6 +545,7 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
     await build();
   }
   async function readTurn() {
+    $("matchedGuide").hidden = true;
     try {
       video.pause();
       const a = +$("spinStart").value,
@@ -557,6 +569,23 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
         const time = Math.min(b - 0.01, a + ((b - a) * i) / 96 + 0.006);
         await seek(video, time, signal);
         if (!valid()) return;
+        if (
+          findGuide &&
+          currentUpload &&
+          $("matchedGuide").hidden &&
+          [4, 34, 60, 82].includes(i) &&
+          video.videoHeight <= 6 * video.videoWidth
+        ) {
+          const match = await visualMatch(video).catch(() => null);
+          if (!valid()) return;
+          if (match) {
+            const button = $("matchedGuide");
+            button.textContent =
+              "Possible match · " + match.item.name + " · View guide";
+            button.hidden = false;
+            button.onclick = () => findGuide(match.item, currentUpload);
+          }
+        }
         times.push(time);
         list.push(snap(video, 240));
         const im = await load(list.at(-1));
@@ -669,6 +698,8 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
     videoMode = true;
     turnNote = "";
     $("spinAdjust").open = false;
+    currentUpload = file;
+    $("matchedGuide").hidden = true;
     isDemo = !file;
     releaseVideo();
     images = [];
@@ -820,6 +851,8 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
     $("spinRound").value = saved.roundFit === false ? "off" : "auto";
     state(true, "Reading saved views…");
     decode(saved.frames).catch(fail);
+  } else if (showPhotos instanceof File) {
+    openClip(showPhotos);
   } else if (showPhotos === "video") {
     state(false, "Choose a video.");
     openPanel();

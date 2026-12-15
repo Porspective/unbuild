@@ -1,3 +1,5 @@
+import { finder } from "./finder.js";
+import { keyboard } from "./catalog.js";
 import { blueprint } from "./sheet-loader.js";
 import { spinStudio } from "./spin.js";
 import { model } from "./model.js";
@@ -575,6 +577,7 @@ function startSpin(current, showPhotos = false) {
       ).welcome();
     },
     showPhotos,
+    identifyProduct,
   );
 }
 action("scanReference", () => startSpin(true));
@@ -594,6 +597,28 @@ action("model", () => {
     () => startSpin(true),
   );
 });
+function identifyProduct(initial, video) {
+  stopLive();
+  finder(
+    {
+      scan: (file) => startSpin(false, file || "video"),
+      film: (file) => (file ? input.files([file]) : input.welcome()),
+      hp: async () => {
+        try {
+          const doc =
+            (await getProject("pavilion").catch(() => null)) ||
+            (await pavilion());
+          open(doc);
+        } catch {
+          toast("Could not open the laptop example.");
+        }
+      },
+    },
+    initial,
+    video,
+  );
+}
+action("identify", () => identifyProduct());
 action("new", () => {
   stopLive();
   input.welcome();
@@ -848,6 +873,12 @@ async function start() {
     if (location.protocol !== "file:")
       history.replaceState(null, "", location.pathname + location.search);
   } else open(old || demo());
+  if (
+    location.hash === "#find" ||
+    (!location.hash && (!old || old.id === "pavilion"))
+  )
+    identifyProduct();
+  if (location.hash === "#keyboard") identifyProduct(keyboard);
   if (location.hash === "#upload") input.welcome();
   if (location.hash === "#spin") startSpin(false);
   if (location.hash === "#blueprint")

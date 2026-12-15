@@ -1,10 +1,16 @@
+import { steps } from "./guide-steps.js";
 import { icon, download } from "./common.js";
 import { renderAssembly, animatedGLB } from "./mechanism.js";
 import { dimensions } from "./components.js";
 
-export function blueprint(type = "camera", mesh = null, videoStart = null) {
+export function blueprint(
+  type = "camera",
+  mesh = null,
+  videoStart = null,
+  guide = null,
+) {
   if (document.getElementById("sheet")) return;
-  const source = dimensions(mesh);
+  const source = guide?.cad ? { cad: guide.cad } : dimensions(mesh);
   const dialog = document.createElement("dialog");
   dialog.id = "sheet";
   dialog.setAttribute("aria-label", "Exploded blueprint");
@@ -38,6 +44,13 @@ export function blueprint(type = "camera", mesh = null, videoStart = null) {
       dialog.close();
       videoStart();
     };
+  if (guide) {
+    el("Type").replaceChildren(new Option("Adafruit 4×12 Ortho", "ortho"));
+    el("Type").disabled = true;
+    dialog.querySelector(".bpTitle small").textContent = guide.cad
+      ? "Original STEP · grouped"
+      : "Simplified · CAD dimensions";
+  }
   el("Type").value = type;
   let view,
     raf,
@@ -47,10 +60,54 @@ export function blueprint(type = "camera", mesh = null, videoStart = null) {
     motion = false,
     dirty = false;
   const s = { mode: "draft", labels: true };
+  if (guide) {
+    dialog.classList.add("stepSheet");
+    const strip = document.createElement("section");
+    strip.id = "bpStep";
+    strip.innerHTML =
+      '<button id="bpDirection"></button><div aria-live="polite"><b id="bpStepName"></b><p id="bpGuideText"></p></div><button id="bpPrev" aria-label="Previous guide step">←</button><button id="bpNext">Next →</button>';
+    dialog.querySelector("footer").before(strip);
+    el("Direction").onclick = () => {
+      guide.reverse = !guide.reverse;
+      selectStep(guide.reverse ? 7 : 0);
+    };
+    el("Next").onclick = () =>
+      selectStep(
+        steps.findIndex((r) => r[0] === guide.layer) + (guide.reverse ? -1 : 1),
+      );
+    el("Prev").onclick = () =>
+      selectStep(
+        steps.findIndex((r) => r[0] === guide.layer) + (guide.reverse ? 1 : -1),
+      );
+  }
+  function selectStep(i) {
+    if (i < 0 || i >= steps.length) return;
+    pause(true);
+    s.t = 1;
+    s.solo = false;
+    setPart(steps[i][0]);
+  }
+  function showStep(layer) {
+    if (!guide || layer < 0) return;
+    guide.layer = layer;
+    const i = steps.findIndex((row) => row[0] === layer);
+    const ord = guide.reverse ? 8 - i : i + 1;
+    el("Direction").textContent = guide.reverse ? "Disassemble" : "Reassemble";
+    el("StepName").textContent =
+      (guide.reverse ? "Assembly" : "Suggested removal") +
+      " · " +
+      ord +
+      "/8 · " +
+      steps[i][1];
+    el("GuideText").textContent = steps[i][guide.reverse ? 3 : 2];
+    el("Prev").disabled = ord === 1;
+    el("Next").disabled = ord === 8;
+    guide.change?.(layer, guide.reverse);
+  }
   function reset() {
     Object.assign(s, {
-      yaw: -1.025,
-      tilt: 0.31,
+      yaw: guide ? -0.47 : -1.025,
+      tilt: guide ? 0.49 : 0.31,
       zoom: 1,
       choice: -1,
       solo: false,
@@ -62,6 +119,7 @@ export function blueprint(type = "camera", mesh = null, videoStart = null) {
   }
   function setPart(i) {
     s.choice = i;
+    showStep(i);
     if (i === -1) s.solo = false;
     s.zoom = 1;
     el("Part").value = i;
@@ -201,6 +259,7 @@ export function blueprint(type = "camera", mesh = null, videoStart = null) {
     pause(true);
     reset();
     s.t = 1;
+    if (guide?.layer >= 0) s.choice = guide.layer;
     type = el("Type").value;
     if (view) {
       view.dispose();
@@ -228,6 +287,8 @@ export function blueprint(type = "camera", mesh = null, videoStart = null) {
               "</option>",
           )
           .join("");
+      el("Part").value = s.choice;
+      showStep(s.choice);
       queue();
     } catch (e) {
       console.error(e);
@@ -332,7 +393,13 @@ export function blueprint(type = "camera", mesh = null, videoStart = null) {
     const kind = type;
     try {
       const file = await animatedGLB(kind, source);
-      if (dialog.open) download(file, "Inferred-" + kind + ".glb");
+      if (dialog.open)
+        download(
+          file,
+          (guide ? (guide.cad ? "Imported-" : "Simplified-") : "Inferred-") +
+            kind +
+            ".glb",
+        );
     } catch (e) {
       error("Could not export this assembly.");
       console.error(e);

@@ -2,6 +2,14 @@
 
 December 14, 2026 · Chrome desktop, macOS
 
+## Product lookup and keyboard guide
+
+All 39 Node checks passed. The catalog check resolves 27 phone names and 116 regional identifiers to the expected manual IDs. This checks the internal mapping only. Apple rate-limited a bulk check of external links.
+
+Chrome recognized the HP teardown and several keyboard reference photos. The scanner offered the HP guide during a direct upload and passed the same 154-second file to the teardown viewer. A generated A2846 test label returned iPhone 15. A practice camera video returned no match. Two additional keyboard photos, including a busy desktop, were missed. The HP clip and reference images overlap with the lookup library, so these are functional checks, not an independent accuracy estimate. Physical phone capture is untested.
+
+Chrome rejected an unrelated file, loaded the original keyboard STEP and displayed all 918 meshes grouped into eight selectable layers. Checked both directions, a narrow viewport, returning from 3D and GLB export. The procedure has not been tested on physical hardware.
+
 ## Surface detail and blueprint comparison
 
 Chrome exported 14 files including a repeated baseline, camera variants with shake, uneven timing, a two-color background, four and eight holds, portrait, reverse, a simulated recording and four real-object photo sequences. Blender opened each file with positive volume, zero non-manifold edges and a complete 12-second rotation. Half a turn preserved three suggestions. A cut and a changing laptop teardown stayed blocked.

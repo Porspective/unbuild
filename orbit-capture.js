@@ -23,7 +23,7 @@ export const orbitPanel = `
     </div>
     <p id="orbitWarning" role="alert" hidden></p>
     <small>Video stays on this device. The scan estimates the outside. Exploded views use guessed parts.</small>
-    <button id="orbitBack" hidden>${icon("back")} Back to scan</button>
+    <button id="lookupFromVideo">Find an existing product guide ↗</button><button id="orbitBack" hidden>${icon("back")} Back to scan</button>
   </div>
 </section>`;
 
@@ -81,6 +81,7 @@ export function orbitCamera({ signal, submit }) {
     text("orbitMotion", v.paused ? "▶" : "Ⅱ");
   }
   v.onpause = v.onplay = motion;
+  action("lookupFromVideo", () => $("identify").click());
   action("orbitMotion", () =>
     v.paused ? v.play().catch(() => {}) : v.pause(),
   );

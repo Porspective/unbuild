@@ -707,3 +707,30 @@ test("a near-facing original adds color detail without painting the hidden rear 
   assert.ok(colored.rgb[0] > empty.rgb[0] + 45);
   assert.deepEqual(colored.rgb.slice(3), empty.rgb.slice(3));
 });
+
+import { phones, identify, keyboard, searchCatalog } from "./catalog.js";
+import { steps } from "./guide-steps.js";
+import { layerFor } from "./ortho.js";
+
+test("each supported phone name and regional code resolves to a single catalog manual", () => {
+  for (const [name, manual, ids] of phones) {
+    for (const query of [name, ...ids.split(" ")]) {
+      assert.deepEqual(
+        identify(query).map((item) => item.id),
+        ["apple-" + manual],
+        query,
+      );
+    }
+  }
+  assert.equal(identify("A2846 A3084").length, 2);
+  assert.deepEqual(searchCatalog("A9999"), []);
+  assert.deepEqual(identify("unmarked keyboard 4x12"), []);
+  assert.deepEqual(identify(keyboard.name), [keyboard]);
+});
+test("each keyboard guide step references a distinct model layer and covers the STEP parts", () => {
+  const groups = Array(8).fill(0);
+  for (let i = 0; i < 918; i++) groups[layerFor(i)]++;
+  assert.deepEqual(groups, [1, 48, 192, 1, 576, 1, 98, 1]);
+  assert.deepEqual(steps.map((s) => s[0]).sort(), [0, 1, 2, 3, 4, 5, 6, 7]);
+  assert.equal(assembly("ortho").parts.length, 8);
+});

@@ -1,3 +1,4 @@
+import { drawOrtho } from "./ortho.js";
 // Illustrative mechanical assemblies. Shapes and clearances are design
 // hypotheses in relative units, never repair measurements.
 import * as T from "./vendor/three.js";
@@ -64,7 +65,7 @@ export function assembly(type, source) {
   root.name = "Inferred " + type;
   for (const [key, [color, metalness, roughness]] of Object.entries(finish)) {
     materials[key] = new T.MeshStandardMaterial({
-      color: key === "shell" && source ? source.tint : color,
+      color: key === "shell" && source?.tint != null ? source.tint : color,
       metalness,
       roughness,
     });
@@ -252,7 +253,14 @@ export function assembly(type, source) {
         "alloy",
       );
   }
-  if (type === "camera") {
+  if (type === "ortho") {
+    root.name = "4x12 Ortho";
+    drawOrtho({ begin, box, place, T }, source?.cad);
+    for (const part of parts)
+      part.group.userData.origin = source?.cad
+        ? "Ruiz Brothers STEP · grouped for viewing"
+        : "Simplified dimensional model";
+  } else if (type === "camera") {
     const X = 0.38,
       Y = -0.12,
       holes = [[X, Y, 1.17]];

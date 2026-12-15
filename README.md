@@ -1,5 +1,22 @@
 # Some Disassembly Required
 
+[Find a product](https://porspective.github.io/unbuild/#find) or [open the 3D keyboard](https://porspective.github.io/unbuild/#keyboard).
+
+Start with a model number, a clear photo of a label or a short video. Images and label text stay in your browser. Check the product and revision before opening the instructions. If the product is missing, record your own steps with a camera, video or ordered photos.
+
+## What's in the library
+
+- **Adafruit 4×12 Ortho.** Select Explore in 3D and step through eight groups in either direction. The immediate drawing uses simplified shapes and dimensions from the [Ruiz Brothers’ design](https://learn.adafruit.com/4x12-ortho-mechanical-keyboard/cad-files). For the source geometry, extract `4x12 Ortho Keyboard.step` from their CAD download and load it on the guide page. The browser checks the file hash and mesh layout before using the step mapping. The [assembly photos](https://learn.adafruit.com/4x12-ortho-mechanical-keyboard/wiring-assembly) cover the actual hardware and wiring. The suggested removal order is inferred. The model omits screws and wires.
+- **HP Pavilion Gaming 15.** Compare six reviewed removals from a filmed example. Confirm the full product number separately.
+- **27 iPhone models.** Enter one of 116 [Apple A-numbers](https://support.apple.com/en-us/108044) or the model name for a repair manual. Framework Laptop 13 links to manufacturer guides and external CAD. These entries only link to documentation.
+- **Other products.** Use the recording tools. A turntable scan estimates the visible surface. An illustrative exploded drawing cannot verify hidden parts.
+
+The finder checks up to four frames for local image features and readable labels. It compares patches at three scales and checks whether their relative positions agree. Only the keyboard and laptop have reference photographs. The video scanner also offers a guide when it recognizes one of them. This small catalog can miss a different angle or a partially hidden object.
+
+Keyboard photos by Ruiz Brothers / Adafruit, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Original assets [141496](https://learn.adafruit.com/assets/141496), [141499](https://learn.adafruit.com/assets/141499), [141524](https://learn.adafruit.com/assets/141524), [141525](https://learn.adafruit.com/assets/141525) and [141532](https://learn.adafruit.com/assets/141532). The original STEP file is not distributed here. See [worker dependencies](vendor/README.md).
+
+## Capture tools
+
 Turn a teardown into a visual reassembly guide. Bring video, ordered photos or a camera. Keep the device in a fixed position and move your hands out of view between steps.
 
 [Video to 3D](https://porspective.github.io/unbuild/#video) · [Exploded blueprint](https://porspective.github.io/unbuild/#blueprint) · [Build from four photos](https://porspective.github.io/unbuild/#photos) · [Scan a full turn](https://porspective.github.io/unbuild/#spin) · [Analyze your own video](https://porspective.github.io/unbuild/#upload) · [Rotate the HP model](https://porspective.github.io/unbuild/#3d) · [Run a fresh video scan](https://porspective.github.io/unbuild/#scan) · [Open the workbench](https://porspective.github.io/unbuild/) · [Try a missing screw](https://porspective.github.io/unbuild/#missing-screw)
