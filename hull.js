@@ -1,3 +1,4 @@
+import { finishSurface } from "./detail.js";
 import { trimRound } from "./round-profile.js";
 // Multi-view visual hull. +Y is up, the first camera looks down -Z.
 // All positions are fractions of the long side of the input image.
@@ -205,6 +206,9 @@ function alignPhotos(frames) {
         bottom = Math.max(bottom, y);
       }
     Object.assign(f, {
+      sourceMap: [m.x - size / 2 / ratio, m.y - size / 2 / ratio, ratio],
+      originalW: f.w,
+      originalH: f.h,
       data,
       mask,
       w: size,
@@ -700,7 +704,9 @@ export function buildScan(images, options = {}) {
     if (sign) for (const f of scene.frames) f.s = -f.s;
   }
   const { solid, overlap } = reconstruct(scene, chosen);
-  const mesh = surface(scene, solid);
+  let mesh = surface(scene, solid);
+  if (options.detail)
+    mesh = finishSurface(mesh, scene, solid.angle, options.originals);
   return {
     mesh,
     round: Boolean(solid.profile),

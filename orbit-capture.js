@@ -5,16 +5,17 @@ export const orbitPanel = `
   <div class="orbitStage">
     <video id="orbitPreview" muted playsinline loop aria-label="Example of one rotation"></video>
     <div id="orbitFrame" hidden></div>
-    <span id="orbitTag">Practice video</span>
+    <span id="orbitTag">Example scan</span>
+    <button id="orbitMotion" aria-label="Pause preview">Ⅱ</button>
   </div>
   <div class="orbitCopy">
-    <h3>Film it once</h3>
-    <p>Start at the front. Keep the whole object in frame against a plain, contrasting background.</p>
-    <p>Make one full turn or pause at each of the four sides. We’ll pick the photos and build your model automatically.</p>
+    <h3>From one video to 3D</h3>
+    <p>Film one full turn against a plain background. Start at the front and keep the whole object in view.</p>
+    <p>You can pause at each side. The scanner picks clear frames and builds a model you can rotate.</p>
     <div id="orbitButtons">
      <button id="orbitUpload" class="primary">${icon("video")} Choose video</button>
      <button id="orbitCamera" class="outline">${icon("camera")} Use camera</button>
-     <button id="orbitExample">Try the example</button><button id="orbitPhotos">Use photos</button>
+     <button id="orbitExample">Try this scan</button><button id="orbitPhotos">Use photos</button>
     </div>
     <div id="orbitLive" hidden>
       <button id="orbitRecord" class="primary">Start recording</button>
@@ -57,16 +58,32 @@ export function orbitCamera({ signal, submit }) {
     $("orbitLive").hidden = $("orbitFrame").hidden = true;
     $("orbitRecord").disabled = false;
     text("orbitRecord", "Start recording");
-    text("orbitTag", "Practice video");
+    text("orbitTag", "Rendered camera · Example scan");
+    $("orbitMotion").hidden = false;
     warn(message);
-    v.setAttribute("aria-label", "Rendered example of one rotation");
-    v.poster = globalThis.angleImages?.[0] || "assets/angles/1.jpg";
-    v.src = globalThis.spinClip || "assets/spin.mp4";
+    v.setAttribute(
+      "aria-label",
+      "3D scan from a rendered camera video, shown in color and blueprint mode",
+    );
+    v.poster = globalThis.studioPoster || "assets/studio.jpg";
+    v.src = globalThis.studioClip || "assets/studio.mp4";
     v.loop = true;
+    motion();
     v.muted = true;
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
       v.play().catch(() => {});
   }
+  function motion() {
+    $("orbitMotion").setAttribute(
+      "aria-label",
+      v.paused ? "Play preview" : "Pause preview",
+    );
+    text("orbitMotion", v.paused ? "▶" : "Ⅱ");
+  }
+  v.onpause = v.onplay = motion;
+  action("orbitMotion", () =>
+    v.paused ? v.play().catch(() => {}) : v.pause(),
+  );
   function hide() {
     shown = false;
     release();
@@ -82,6 +99,7 @@ export function orbitCamera({ signal, submit }) {
     $("orbitButtons").hidden = true;
     $("orbitLive").hidden = false;
     $("orbitRecord").disabled = true;
+    $("orbitMotion").hidden = true;
     text("orbitTag", "Opening camera…");
     try {
       const feed = await camera();

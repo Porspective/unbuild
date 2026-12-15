@@ -46,9 +46,12 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
     <input type="file" hidden id="spinFile" accept="video/*,.mov,.mp4,.webm,.m4v">
    </div>
    <div class="spinSplit" id="spinSplit">
-    <div class="spinBoard">
+    <div class="spinBoard" id="studio">
+      <div class="plotField"></div>
       <canvas id="spinMesh" tabindex="0" aria-label="Rotate your scan by dragging or using the arrow keys"></canvas>
-      <div class="seg" id="spinModes"><button id="painted" aria-pressed="true">Color</button><button id="plain" aria-pressed="false">Shape</button></div>
+      <div class="seg" id="spinModes"><button id="painted" aria-pressed="true">Color</button><button id="plain" aria-pressed="false">Shape</button><button id="draftScan" aria-pressed="false">Blueprint</button></div>
+      <div class="studioTools"><span class="spinHeading" aria-hidden="true"></span><button id="enlargeScan" aria-label="Expand model" aria-pressed="false">${icon("expand")}</button></div>
+      <div class="divider"><input type="range" min="0" max="100" value="50" id="splitScan" aria-label="Blueprint coverage"></div>
       <button id="spinPlay" aria-pressed="false">▶ Play</button>
       <div id="spinZoom"><button id="spinLess" aria-label="Zoom out">−</button><button id="spinReset">Reset</button><button id="spinMore" aria-label="Zoom in">+</button></div>
       <div id="spinMessage" hidden></div>
@@ -195,7 +198,8 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
     picks?.cards.length ? $("spinStills").click() : edit(),
   );
   action("spinEdit", () => edit(frames, isDemo));
-  let picks = null,
+  let originals = [],
+    picks = null,
     retry = null;
   function paintPicks() {
     const panel = $("autoPhotos"),
@@ -324,6 +328,8 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
   });
   function state(busy, msg) {
     ready = !!mesh && !busy;
+    $("studio").classList.toggle("waiting", !ready);
+    if (!ready) expand(false);
     $("spinSplit").hidden = false;
     $("spinAdvice").hidden = videoMode;
     $("spinVideoNote").hidden = !videoMode;
@@ -338,6 +344,8 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
       "spinBlueprint",
       "spinDownload",
       "spinLink",
+      "draftScan",
+      "enlargeScan",
       "plain",
       "painted",
       "spinReset",
@@ -399,7 +407,7 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
       );
   }
   function compute() {
-    const prefs = options();
+    const prefs = { ...options(), detail: true, originals };
     if (location.protocol === "file:" || !globalThis.Worker)
       return buildScan(images, prefs);
     return new Promise((resolve, reject) => {
@@ -486,7 +494,10 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
         );
         picks.cards.forEach((c, i) => (c.index = i));
         try {
-          return await decode(fallback);
+          return await decode(
+            fallback,
+            originals.filter((_, i) => i % (frames.length / 4) === 0),
+          );
         } catch (err) {
           fail(err);
           return;
@@ -495,17 +506,26 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
       fail(e);
     }
   }
-  async function decode(list) {
+  async function decode(list, fine = []) {
+    originals = fine;
     const fresh = [];
     for (const src of list) {
       const im = await load(src);
       if (!valid()) return;
       if (
-        Math.max(im.width, im.height) > 256 ||
+        Math.max(im.width, im.height) > 768 ||
         Math.min(im.width, im.height) < 32
       )
         throw Error("Unexpected scan image size.");
-      fresh.push(sample(im, im.width, im.height));
+      if (Math.max(im.width, im.height) > 256) {
+        const i = fresh.length,
+          compact = snap(im, 240);
+        originals[i] = sample(im, im.width, im.height);
+        const small = await load(compact);
+        if (!valid()) return;
+        fresh.push(sample(small, small.width, small.height));
+        list[i] = compact;
+      } else fresh.push(sample(im, im.width, im.height));
     }
     frames = list;
     images = fresh;
@@ -528,6 +548,7 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
       text("spinCount", "");
       text("spinScore", "");
       picks = retry = null;
+      $("studio").style.setProperty("--progress", "0%");
       state(true, "Finding clear photos…");
       const list = [];
       const samples = [],
@@ -549,6 +570,7 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
           text("spinCount", Math.round((i * 100) / 96) + "%");
         }
         text("spinStatus", "Finding clear photos · " + (i + 1) + " of 97");
+        $("studio").style.setProperty("--progress", (i / 96) * 100 + "%");
       }
       await seek(video, a + 0.006, signal);
       if (!valid()) return;
@@ -584,10 +606,12 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
           urls[k] = canvas.toDataURL("image/jpeg", 0.94);
         });
       }
-      let active = false;
+      let active = false,
+        offsets = [];
       if (ids.length === 24) {
         const registered = alignedFrames(turn.views, urls);
         active = registered.active;
+        offsets = registered.offsets;
         urls.splice(0, urls.length, ...registered.urls);
       }
       if (ids.length > 4)
@@ -608,7 +632,34 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
       ]
         .filter(Boolean)
         .join(" · ");
-      await decode(urls);
+      // Keep guide backups compact. Only the selected views are decoded
+      // again at higher resolution and only for this editing session.
+      const fine = [];
+      const size = Math.max(video.videoWidth, video.videoHeight);
+      if (size > 256) {
+        const scale = Math.min(768 / size, 1);
+        try {
+          for (let i = 0; i < ids.length; i += ids.length === 24 ? 3 : 1) {
+            await seek(video, times[ids[i]], signal);
+            if (!valid()) return;
+            const [dx, dy] = offsets[i] || [0, 0];
+            const { data, w, h } = sample(
+              video,
+              Math.round(scale * video.videoWidth),
+              Math.round(scale * video.videoHeight),
+              null,
+              true,
+            );
+            fine[i] = { data, w, h, dx, dy };
+            text("spinStatus", "Reading surface detail…");
+          }
+          await seek(video, a + 0.006, signal);
+        } catch {
+          if (!valid()) return;
+          fine.length = 0;
+        }
+      }
+      await decode(urls, fine);
     } catch (e) {
       fail(e);
     }
@@ -691,12 +742,40 @@ export function spinStudio(guide, attach, start, showPhotos = false) {
   action("spinLess", () => display.zoom(0.84));
   action("spinMore", () => display.zoom(1.19));
   action("spinReset", display.reset);
-  for (const id of ["plain", "painted"])
+  function expand(enabled) {
+    $("studio").classList.toggle("enlarged", enabled);
+    press($("enlargeScan"), enabled);
+    $("enlargeScan").setAttribute(
+      "aria-label",
+      enabled ? "Exit expanded view" : "Expand model",
+    );
+    if (enabled) $("modal").scrollTop = 0;
+  }
+  action("enlargeScan", () =>
+    expand(!$("studio").classList.contains("enlarged")),
+  );
+  $("modal").addEventListener(
+    "cancel",
+    (e) => {
+      if ($("studio")?.classList.contains("enlarged")) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        expand(false);
+      }
+    },
+    { signal, capture: true },
+  );
+  const modes = ["painted", "plain", "draftScan"];
+  for (const id of modes)
     action(id, () => {
-      display.clay(id === "plain");
-      press($("plain"), id === "plain");
-      press($("painted"), id !== "plain");
+      display.mode(id);
+      for (const other of modes) press($(other), id === other);
     });
+  $("splitScan").oninput = () => {
+    const value = +$("splitScan").value;
+    $("studio").style.setProperty("--split", value + "%");
+    display.split(value / 100);
+  };
   action("spinBlueprint", () => {
     display.play(false);
     blueprint(isDemo || result.round ? "camera" : "device", mesh);

@@ -113,7 +113,7 @@ export function picker({ valid, video, showEditor, submit }) {
           if (!valid()) return;
           if (Math.min(im.naturalWidth, im.naturalHeight) < 32)
             throw Error("This photo is too small. Choose a larger photo.");
-          batch.push(snap(im, 240));
+          batch.push(snap(im, 768));
         } finally {
           URL.revokeObjectURL(url);
         }
@@ -190,7 +190,7 @@ export function picker({ valid, video, showEditor, submit }) {
       return help("Wait for the picture to load, then try again.");
     try {
       resetDemo();
-      slots[selected] = snap(video, 240);
+      slots[selected] = snap(video, 768);
       advance();
       render();
     } catch (e) {

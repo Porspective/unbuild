@@ -664,3 +664,46 @@ test("perimeter colors normalize without altering originals or a plain backdrop"
   assert.equal(out.data[0], out.data[396]);
   assert.equal(out.data[4 * 5050], 235);
 });
+
+import { refine, finishSurface } from "./detail.js";
+test("extra color samples divide each shared edge once and preserve the closed surface", () => {
+  const { mesh } = buildScan(orbitFrames, {
+    direction: "forward",
+    elevation: 12,
+  });
+  const next = refine(mesh),
+    n = mesh.pos.length / 3;
+  assert.equal(next.pos.length / 3, n + mesh.indices.length / 2);
+  assert.equal(next.indices.length, mesh.indices.length * 4);
+  assert.deepEqual(next.pos.slice(0, mesh.pos.length), mesh.pos);
+  assert.ok(next.normal.every(Number.isFinite));
+  const sides = new Set(),
+    stride = next.pos.length / 3;
+  for (let i = 0; i < next.indices.length; i += 3)
+    for (let k = 0; k < 3; k++) {
+      const a = next.indices[i + k],
+        b = next.indices[i + ((k + 1) % 3)];
+      assert.ok(a !== b && a < stride && b < stride);
+      if (!sides.delete(b * stride + a)) sides.add(a * stride + b);
+    }
+  assert.equal(sides.size, 0);
+});
+test("a near-facing original adds color detail without painting the hidden rear face", () => {
+  const scene = prepare(orbitFrames);
+  const originals = [];
+  const w = 320,
+    h = 320,
+    data = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0; i < data.length; i += 4) data.set([207, 144, 75, 255], i);
+  originals[0] = { w, h, data };
+  const mesh = {
+    pos: new Float32Array([0, 0, 0.1, 0, 0, -0.1]),
+    normal: new Float32Array([0, 0, 1, 0, 0, -1]),
+    indices: new Uint32Array(),
+    rgb: new Uint8Array(6),
+  };
+  const empty = finishSurface(mesh, scene, 12),
+    colored = finishSurface(mesh, scene, 12, originals);
+  assert.ok(colored.rgb[0] > empty.rgb[0] + 45);
+  assert.deepEqual(colored.rgb.slice(3), empty.rgb.slice(3));
+});

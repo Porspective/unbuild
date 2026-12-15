@@ -2,6 +2,14 @@
 
 December 14, 2026 · Chrome desktop, macOS
 
+## Surface detail and blueprint comparison
+
+Chrome exported 14 files including a repeated baseline, camera variants with shake, uneven timing, a two-color background, four and eight holds, portrait, reverse, a simulated recording and four real-object photo sequences. Blender opened each file with positive volume, zero non-manifold edges and a complete 12-second rotation. Half a turn preserved three suggestions. A cut and a changing laptop teardown stayed blocked.
+
+The practice camera rose from 91,052 to 364,208 triangles through shared edge subdivision for color sampling. The physical outline stayed the same. I compared both exports with the same 48 additional directions of the 72-frame camera render at 320 pixels. On pixels inside both silhouettes, mean absolute error per RGB channel fell from 9.77 to 9.41 out of 255 before viewer lighting. Mean silhouette overlap was 97.6% both times at that resolution. The selector examined the whole clip, so this is a development check. It cannot establish accuracy on new handheld footage.
+
+The browser checks covered the color, shape and blueprint views, dragging the divider, expanding the viewer, leaving with Escape, switching to the illustrative assembly and layouts at widths of 375, 760 and 1320 pixels.
+
 ## Automatic photo selection
 
 Chrome processed 36 saved clips through the video upload control. It exported 29 animated models without manual input. These are development cases with repeated subjects. The count measures whether a file was produced, not geometric accuracy.

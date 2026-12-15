@@ -2465,3 +2465,313 @@ dialog.spinDialog {
     font-size: 10px;
   }
 }
+
+/* Surface viewer */
+dialog.spinDialog {
+  width: min(1140px, 96vw);
+}
+.spinDialog .modalTitle {
+  padding: 10px 22px;
+}
+.spinDialog #body {
+  padding: 17px 22px;
+}
+.spinDialog .modalTitle h2 {
+  font-size: 19px;
+  letter-spacing: -0.035em;
+}
+#body #spinPhotos {
+  background: #e9ecea;
+}
+#body #spinPhotos:hover {
+  background: #dae4de;
+}
+#studio {
+  --split: 50%;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse 28% 4.6% at 50% 83%, #030a1390, transparent),
+    radial-gradient(
+      ellipse 74% 90% at 50% 78%,
+      #485764 0%,
+      #273340 46%,
+      #101a24 91%
+    );
+  height: clamp(400px, 54dvh, 650px);
+  color: white;
+}
+#studio.shaping {
+  background:
+    radial-gradient(ellipse 30% 4% at 50% 84%, #15233366, transparent),
+    radial-gradient(ellipse at 50% 74%, #f0f4f6, #a8b6c0);
+}
+#studio .plotField,
+.divider {
+  display: none;
+}
+#studio.drafting:not(.waiting) .plotField {
+  display: block;
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 calc(100% - var(--split)) 0 0);
+  background:
+    linear-gradient(#a7e4ff17 1px, transparent 1px) center/23px 23px,
+    linear-gradient(90deg, #a7e4ff17 1px, transparent 1px) center/23px 23px,
+    radial-gradient(ellipse at 53% 47%, #124979, #062443 85%);
+}
+#studio.drafting:not(.waiting) .divider {
+  position: absolute;
+  display: grid;
+  align-items: center;
+  inset: 0;
+  pointer-events: none;
+}
+.divider::before {
+  content: "";
+  position: absolute;
+  left: var(--split);
+  width: 1px;
+  top: 0;
+  bottom: 0;
+  background: #e3fcffda;
+}
+#splitScan {
+  margin: 0;
+  width: calc(100% + 30px);
+  margin-left: -15px;
+  height: 30px;
+  background: none;
+  appearance: none;
+  pointer-events: none;
+  z-index: 1;
+}
+#splitScan::-webkit-slider-thumb {
+  pointer-events: auto;
+  cursor: ew-resize;
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #e4f6ff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath d='M12 11L8 15L12 19M18 11L22 15L18 19' fill='none' stroke='%23152739' stroke-width='2'/%3E%3C/svg%3E");
+  box-shadow: 0 1px 8px #0004;
+}
+#splitScan::-moz-range-thumb {
+  pointer-events: auto;
+  cursor: ew-resize;
+  width: 28px;
+  height: 28px;
+  background: #e4f6ff;
+  border: 1px solid #a9d0e3;
+}
+#studio:not(.accelerated) #draftScan,
+#studio.waiting .studioTools,
+#studio.waiting #spinZoom,
+#studio.waiting #spinModes {
+  display: none;
+}
+#studio #spinModes,
+#studio #spinZoom,
+#studio #spinPlay,
+.studioTools {
+  background: #0c151eca;
+  color: white;
+  border: 1px solid #d6efff36;
+  backdrop-filter: blur(9px);
+  border-radius: 9px;
+  z-index: 2;
+}
+#studio #spinModes button,
+#studio #spinZoom button {
+  color: #d6e2eb;
+}
+#studio #spinModes button[aria-pressed="true"] {
+  background: #e9f3f7;
+  color: #121d26;
+}
+#studio button:hover {
+  background: #ffffff20;
+}
+.studioTools {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  gap: 5px;
+  padding: 0 2px 0 12px;
+}
+#studio #enlargeScan {
+  padding: 0;
+  width: 36px;
+  min-height: 38px;
+}
+.spinHeading {
+  font: 12px var(--mono);
+  color: #d8e6ed;
+}
+#studio.enlarged {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  width: 100vw;
+  height: 100dvh;
+  border-radius: 0;
+}
+.spinDialog:has(.enlarged) {
+  overflow: hidden;
+  max-height: 100dvh;
+  width: 100vw;
+  border: none;
+  border-radius: 0;
+  height: 100dvh;
+}
+.spinDialog:has(.enlarged)
+  :is(
+    .spinTop,
+    .spinSide,
+    #autoPhotos,
+    .spinFoot,
+    .modalTitle,
+    #spinAdjust,
+    #spinError
+  ) {
+  display: none;
+}
+#spinMessage {
+  font-size: 15px;
+  color: white;
+}
+#spinMessage:after {
+  display: block;
+  content: "";
+  height: 2px;
+  margin: 16px auto;
+  background: linear-gradient(90deg, #ff754d var(--progress, 35%), #ffffff30 0);
+  width: 100%;
+}
+#spinError {
+  line-height: 1.5;
+}
+#autoStrip:not(:empty) {
+  gap: 10px;
+}
+#body .autoThumb {
+  background: #20303a;
+  border: none;
+  border-radius: 8px;
+}
+#body .autoThumb:not(:has(img)) {
+  background: #e4ecea;
+}
+#body .autoThumb img {
+  object-fit: contain;
+}
+#body .autoThumb:hover {
+  outline: 2px solid #6b899d;
+}
+@media (max-width: 730px) {
+  #studio {
+    height: clamp(300px, 44dvh, 440px);
+  }
+  #studio .studioTools {
+    right: 7px;
+    top: 6px;
+    padding-left: 1px;
+  }
+  .spinHeading {
+    display: none;
+  }
+  #studio #spinModes button {
+    font-size: 12px;
+    padding: 0 9px;
+  }
+  #body .spinSide {
+    grid-template-columns: 33% minmax(0, 1fr);
+  }
+  .spinDialog #body {
+    padding: 11px;
+  }
+  #autoStrip:not(:empty) {
+    gap: 5px;
+  }
+  #studio #spinPlay {
+    bottom: 6px;
+    left: 6px;
+  }
+}
+#body #orbitMotion {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  min-height: 36px;
+  width: 36px;
+  padding: 0;
+  border: 1px solid #c4d9f030;
+  background: #071c29da;
+  color: white;
+  font-size: 14px;
+}
+#body #orbitMotion:hover {
+  background: #344959;
+}
+#body #orbitPreview[poster] {
+  aspect-ratio: 960/832;
+  max-height: unset;
+}
+#body .orbitCopy h3 {
+  font-size: clamp(28px, 3vw, 40px);
+  letter-spacing: -0.052em;
+  line-height: 1.04;
+}
+#body .orbitCopy p {
+  max-width: 42ch;
+  line-height: 1.48;
+  font-size: 16px;
+}
+.orbitCopy {
+  padding-right: 4%;
+}
+#orbitTag {
+  font-size: 11px;
+}
+@media (max-width: 800px) {
+  .orbitCopy {
+    padding: 0;
+  }
+  #body #orbitPreview[poster] {
+    max-height: 34dvh;
+  }
+  #body .orbitCopy p {
+    font-size: 14px;
+    margin: 7px 0;
+  }
+  #orbitButtons:not([hidden]) {
+    margin-top: 10px;
+  }
+}
+@media (max-width: 730px) {
+  #body #spinSource {
+    grid-row: 1/4;
+    height: 90px;
+  }
+  #body .spinSide {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 8px;
+  }
+  #body .spinSide:has(#spinEdit:not([hidden])) #spinEdit {
+    grid-column: 1/-1;
+  }
+  #body #spinBlueprint,
+  #body #spinDownload {
+    min-width: 0;
+    font-size: 13px;
+    padding: 0 4px;
+  }
+  #body #spinDownload {
+    grid-column: 2;
+  }
+  #body #spinScore {
+    line-height: 1.22;
+  }
+}

@@ -1,3 +1,4 @@
+import { studio } from "./studio.js";
 // Indexed glTF surface. COLOR_0 is linear RGB. Export the same geometry
 // shown in the viewer, including its inferred back and underside.
 export function spinGLB({ pos, normal, rgb, indices }, info) {
@@ -105,36 +106,70 @@ export function spinGLB({ pos, normal, rgb, indices }, info) {
 // Orthographic software rasterizer with interpolated colors and a z buffer.
 // Keeps previews available on phones and machines without WebGL.
 export function viewer(canvas, onMotion = () => {}) {
-  let yaw = -0.55,
-    tilt = 0.225,
+  let yaw = -0.64,
+    tilt = 0.255,
     factor = 1,
     mesh,
     extent,
     transformed,
     clay = false,
+    drawing = false,
+    split = 0.5,
+    radius,
+    tall,
     drag,
     raf,
     loop,
     playing = false,
     previous = 0;
-  const g = canvas.getContext("2d");
+  const gpu = studio(canvas, schedule);
+  const g = gpu ? null : canvas.getContext("2d");
+  const heading = canvas.parentElement.querySelector(".spinHeading");
+  const board = canvas.parentElement;
+  board.classList.toggle("accelerated", !!gpu);
   function draw() {
     if (!mesh || !canvas.clientWidth) return;
     const { pos, normal, rgb, indices } = mesh;
     const scale = Math.min(
-      devicePixelRatio || 1,
-      (drag ? 470 : playing ? 720 : 980) /
+      gpu
+        ? Math.min(2, Math.max(1.35, devicePixelRatio))
+        : devicePixelRatio || 1,
+      (gpu ? 1920 : drag ? 470 : playing ? 720 : 980) /
         Math.max(canvas.clientWidth, canvas.clientHeight),
     );
-    const W = (canvas.width = Math.round(canvas.clientWidth * scale)),
-      H = (canvas.height = Math.round(canvas.clientHeight * scale));
-    const dest = g.createImageData(W, H),
-      z = new Float32Array(W * H).fill(-Infinity);
+    const W = Math.round(canvas.clientWidth * scale),
+      H = Math.round(canvas.clientHeight * scale);
+    if (!H || !W) return;
+    if (canvas.width !== W) canvas.width = W;
+    if (canvas.height !== H) canvas.height = H;
     const c = Math.cos(yaw),
       s = Math.sin(yaw),
       ct = Math.cos(tilt),
       st = Math.sin(tilt);
-    const m = (Math.min(W * 0.85, H * 0.83) * factor) / extent;
+    const vspan = Math.min(
+      extent,
+      2 * (tall * Math.abs(ct) + radius * Math.abs(st)),
+    );
+    const m = Math.min((W * 0.81) / (2 * radius), (H * 0.75) / vspan) * factor;
+    if (heading) {
+      const angle = ((Math.round((yaw * 180) / Math.PI) % 360) + 360) % 360;
+      heading.textContent = String(angle).padStart(3, "0") + "°";
+    }
+    if (gpu)
+      return gpu.draw(
+        W,
+        H,
+        c,
+        s,
+        ct,
+        st,
+        m,
+        extent,
+        clay ? 1 : drawing ? 2 : 0,
+        split,
+      );
+    const dest = g.createImageData(W, H),
+      z = new Float32Array(W * H).fill(-Infinity);
     const p = transformed;
     for (let i = 0; i < pos.length; i += 3) {
       const j = 2 * i,
@@ -204,7 +239,7 @@ export function viewer(canvas, onMotion = () => {}) {
   function animate(now) {
     if (!playing) return;
     if (!previous) previous = now;
-    if (!document.hidden && now - previous >= 32) {
+    if (!document.hidden && now - previous >= (gpu ? 15 : 32)) {
       yaw =
         (yaw + (Math.min(now - previous, 120) * Math.PI) / 6000) %
         (Math.PI * 2);
@@ -254,7 +289,13 @@ export function viewer(canvas, onMotion = () => {}) {
     play,
     load(value) {
       mesh = value;
-      transformed = new Float32Array(mesh.pos.length * 2);
+      if (gpu) gpu.load(mesh);
+      else transformed = new Float32Array(mesh.pos.length * 2);
+      radius = tall = 0;
+      for (let i = 0; i < mesh.pos.length; i += 3) {
+        radius = Math.max(radius, Math.hypot(mesh.pos[i], mesh.pos[i + 2]));
+        tall = Math.max(tall, Math.abs(mesh.pos[i + 1]));
+      }
       extent = 0;
       for (let i = 0; i < mesh.pos.length; i += 3)
         extent = Math.max(
@@ -263,8 +304,15 @@ export function viewer(canvas, onMotion = () => {}) {
         );
       schedule();
     },
-    clay(on) {
-      clay = on;
+    split(value) {
+      split = value;
+      schedule();
+    },
+    mode(id) {
+      clay = id === "plain";
+      drawing = id === "draftScan";
+      board.classList.toggle("drafting", drawing);
+      board.classList.toggle("shaping", clay);
       schedule();
     },
     zoom(x) {
@@ -272,8 +320,8 @@ export function viewer(canvas, onMotion = () => {}) {
       schedule();
     },
     reset() {
-      yaw = -0.55;
-      tilt = 0.225;
+      yaw = -0.64;
+      tilt = 0.255;
       factor = 1;
       schedule();
     },
@@ -288,6 +336,7 @@ export function viewer(canvas, onMotion = () => {}) {
       cancelAnimationFrame(loop);
       resize.disconnect();
       cancelAnimationFrame(raf);
+      gpu?.close();
       mesh = null;
     },
   };

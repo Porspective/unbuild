@@ -204,7 +204,7 @@ export function stabilization(views) {
 }
 export function alignedFrames(views, urls) {
   const { active, offsets } = stabilization(views);
-  if (!active) return { urls, active };
+  if (!active) return { urls, active, offsets };
   const c = document.createElement("canvas"),
     ctx = c.getContext("2d");
   c.width = views[0].w;
@@ -220,12 +220,12 @@ export function alignedFrames(views, urls) {
     input.putImageData(image, 0, 0);
     ctx.fillStyle = "rgb(" + [data[0], data[1], data[2]].join(",") + ")";
     ctx.fillRect(0, 0, w, h);
-    ctx.drawImage(
-      temp,
+    offsets[i] = [
       Math.min(w - 1 - right, Math.max(-left, dx)),
       Math.min(h - 1 - bottom, Math.max(-top, dy)),
-    );
+    ];
+    ctx.drawImage(temp, ...offsets[i]);
     return c.toDataURL("image/jpeg", 0.92);
   });
-  return { urls: aligned, active };
+  return { urls: aligned, active, offsets };
 }
