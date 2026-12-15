@@ -902,6 +902,7 @@ test("Public guide links resolve by model and do not include neighboring accesso
   for (const [id, title] of Object.entries({
     Nintendo_Switch: "Rear Panel",
     Xbox_Series_X: "Back Panel",
+    Xbox_One: "Upper Case",
     Steam_Deck: "Back Cover",
     JBL_Flip_5: "Outer Case",
   })) {
@@ -991,4 +992,64 @@ test("Photo retrieval keeps ambiguous options and rejects weak similarities", ()
     toy,
   );
   assert.deepEqual(photoChoices(toy, [1], [["Alpha", [0.4]]]), []);
+});
+
+import {
+  unpackPhotos,
+  rankPhoto,
+  pickDevice,
+  pickVariant,
+} from "./photo-rank.js";
+test("Every two-view reference resolves to a device or a supported comparison family", () => {
+  const names = JSON.parse(readFileSync("assets/focus.json"));
+  const data = readFileSync("assets/focus.bin");
+  const refs = unpackPhotos(names, Uint8Array.from(data).buffer);
+  assert.throws(() => unpackPhotos(names, new ArrayBuffer(10)));
+  const present = new Set(directoryRows.map((r) => r.slug));
+  const variants = ["@airpods", "@pods-other", "@xbox", "@xbox-one"];
+  for (const r of refs) {
+    assert.ok(present.has(r.id) || variants.includes(r.id));
+    assert.ok(Math.abs(Math.hypot(...r.full) - 1) < 0.00001);
+    assert.ok(Math.abs(Math.hypot(...r.subject) - 1) < 0.00001);
+  }
+  assert.deepEqual(
+    pickDevice(rankPhoto(refs, new Float32Array(384), null)).choices,
+    [],
+  );
+});
+test("Single-photo guide routing requires a strong lead and rejects near identical versions", () => {
+  const row = (id, score) => ({
+    id,
+    score,
+    subject: score,
+    full: score,
+    views: [score],
+  });
+  const a = { ...row("Brand_3", 0.8), views: [0.8, 0.7] };
+  assert.equal(
+    pickDevice([row("Solo_1", 0.71), row("Other_2", 0.624)]).automatic,
+    false,
+  );
+  assert.equal(pickDevice([a, row("Brand_2", 0.75)]).automatic, false);
+  assert.equal(pickDevice([a, row("Other_product", 0.75)]).automatic, true);
+  assert.equal(
+    pickDevice([a, { ...row("Other_product", 0.75), full: 0.9 }]).automatic,
+    false,
+  );
+  assert.equal(pickDevice([row("Brand_3", 0.58)]).automatic, false);
+  assert.equal(pickDevice([a, row("Brand_4", 0.5)]).automatic, true);
+  assert.equal(
+    pickVariant(
+      [
+        { ...row("@airpods", 0.87), views: [0.87, 0.81] },
+        row("@pods-other", 0.59),
+      ],
+      "airpods",
+    ),
+    "airpods",
+  );
+  assert.equal(
+    pickVariant([row("@xbox", 0.79), row("@xbox-one", 0.78)], "xbox"),
+    null,
+  );
 });

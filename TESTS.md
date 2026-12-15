@@ -2,6 +2,24 @@
 
 December 14, 2026 · Chrome desktop, macOS
 
+## Label-free photo checks
+
+December 14, 2026 · Chrome on macOS. All 51 automated tests passed. A simulated camera opened an Xbox 1914 guide and advanced in both directions. The [34 test photos](assets/photo-checks.csv) were product review images from separate pages, held out from the 60 added reference views. Photos include hands, shelves, clutter and studio backgrounds. No model numbers were provided as inputs. A few photos show logos or other writing. The comparison also ran on the image descriptors alone. The selected sample covers products in the visual library and cannot establish performance on unknown products.
+
+| Outcome | Photos |
+| --- | ---: |
+| Prior whole-photo comparison ranked the correct device first | 7/34 |
+| New visual comparison ranked the correct device first | 23/34 |
+| Correct device among up to five suggestions | 26/34 |
+| Correct product opened automatically | 13/34 |
+| Both model and guide returned automatically | 11/34 |
+
+The Meta Quest 3 opened a model only. The Razer DeathAdder V3 Pro opened a guide only. The other 21 photos required choosing a version or another attempt. No incorrect product opened automatically in this set. A matched name does not validate mesh geometry or certify the guide. Xbox One initially opened a power-brick procedure. After filtering peripherals, a repeat upload opened the upper-case guide. The public service results can change.
+
+The decision uses separate comparisons for the whole scene and isolated subject. When model versions are close, a wider lead is required. A separate group of 25 comparison images exposed a false match on a photo of several remotes. The updated single-reference threshold left automatic opening off for all 25 when replaying their descriptors. The browser retest of the remotes showed options. These are development checks, not an independent estimate of false matches.
+
+In eight additional development photos of Xbox and DualSense controllers and AirPods, seven opened the illustrated step view immediately and one offered the Xbox version chooser. The browser checks also covered canceling an upload, replacing it with another search, repeated scans, invalid input and the old manual paths. Physical phone capture remains unverified.
+
 ## Online product lookup
 
 Chrome, December 14, 2026. 49 automated tests passed. The catalog contains 37,632 device links. Of these, 9,409 have at least one associated guide. The 42,856 title associations are candidates. The count is not a physical verification of any repair.

@@ -66,7 +66,9 @@ export function blueprint(
       );
     el("Type").disabled = true;
     dialog.querySelector(".bpTitle small").textContent = model?.illustration
-      ? "3D illustration"
+      ? guide.photo
+        ? "Photo match · 3D illustration"
+        : "3D illustration"
       : model
         ? steps.length
           ? "STEP · illustrated motion"
@@ -114,7 +116,14 @@ export function blueprint(
     panel.append(desc);
     for (const item of guide.preview.options) {
       const b = document.createElement("button");
-      b.textContent = item.code;
+      b.textContent =
+        {
+          xbox: "Round D-pad",
+          "xbox-one": "Cross D-pad",
+          dualsense: "Standard",
+          airpods: "Pro with tips",
+          "airpods-3": "AirPods 3",
+        }[item.id] ?? item.code;
       b.dataset.confirm = item.id;
       b.onclick = () => {
         confirmed = item;

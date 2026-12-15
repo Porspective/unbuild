@@ -174,11 +174,10 @@ export const products = [
 for (const d of products) d.image = "assets/cad/" + d.id + ".webp";
 export const product = (id) => products.find((d) => d.id === id);
 export const familyQuestions = {
-  xbox: "Check inside the battery bay. Which model number is printed there?",
-  dualsense:
-    "Check the back of your standard controller. Does the label say CFI-ZCT1W?",
+  xbox: "Look at the directional pad below the left stick. Which shape does it have?",
+  dualsense: "Is this a standard DualSense controller?",
   airpods:
-    "Check the model in Bluetooth settings. Only Pro models have removable silicone tips.",
+    "Do your earbuds have removable silicone tips? Choose Other for a different generation.",
 };
 export function everydayMatches(raw, typed = false) {
   const s = raw

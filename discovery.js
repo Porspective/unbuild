@@ -217,7 +217,7 @@ export function guideList(row) {
   const priority = (title) =>
     /disassembl|opening /i.test(title)
       ? 0
-      : /back cover|rear panel|rear case|back panel|outer shell|back housing|outer case|faceplate/i.test(
+      : /back cover|rear panel|rear case|back panel|outer shell|back housing|outer case|faceplate|upper case|front cover/i.test(
             title,
           )
         ? 1
@@ -240,5 +240,11 @@ export function guideList(row) {
       };
     })
     .filter((g) => /^\d+$/.test(g.id))
+    .filter(
+      (g) =>
+        !/\b(power brick|charge kit|accessory kit|charging dock)\b/i.test(
+          g.name.replace(row.name, ""),
+        ),
+    )
     .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
 }

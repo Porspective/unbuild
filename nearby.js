@@ -23,34 +23,63 @@ export function rankExamples(vector, index) {
     .map(([id]) => byId(id))
     .filter(Boolean);
 }
-export async function similar(src, signal, onVector) {
+// Keep a successfully initialized session warm for consecutive photos. An
+// interrupted worker is discarded so it cannot satisfy a later request.
+let idle, expiry;
+export function releaseVision() {
+  clearTimeout(expiry);
+  idle?.terminate();
+  idle = null;
+}
+function recycle(worker) {
+  releaseVision();
+  worker.onmessage = null;
+  worker.onerror = null;
+  idle = worker;
+  expiry = setTimeout(releaseVision, 45000);
+}
+export async function similar(src, signal, onVector, onStage) {
   const bitmap = await createImageBitmap(src);
   if (signal.aborted) {
     bitmap.close();
     return [];
   }
-  const worker = new Worker("./recognize-worker.js");
+  const worker = idle ?? new Worker("./recognize-worker.js");
+  clearTimeout(expiry);
+  idle = null;
+  let ready = false,
+    abort;
+
   try {
     const vector = new Promise((resolve, reject) => {
       worker.onerror = () => reject(Error());
-      worker.onmessage = ({ data }) =>
-        data.v ? resolve(data.v) : reject(Error());
-      signal.addEventListener("abort", () => reject(Error()), { once: true });
+      worker.onmessage = ({ data }) => {
+        if (data.stage) {
+          onStage?.(data.stage);
+          return;
+        }
+        data.v ? resolve(data) : reject(Error());
+      };
+      abort = () => reject(Error());
+      signal.addEventListener("abort", abort, { once: true });
       worker.postMessage({ bitmap, id: 0 }, [bitmap]);
     });
-    const [v, index, everyday] = await Promise.all([
+    const [{ v, isolated }, index, everyday] = await Promise.all([
       vector,
       fetch("assets/cad/vectors.json", { signal }).then((r) => r.json()),
       fetch("assets/cad/everyday.json", { signal })
         .then((r) => r.json())
         .catch(() => []),
     ]);
-    onVector?.(v);
+    ready = true;
+    onVector?.(v, isolated);
     const family = classifyFamily(v, everyday, index);
     if (family) return [product(family)];
     return rankExamples(v, index);
   } finally {
-    worker.terminate();
+    signal.removeEventListener("abort", abort);
+    if (ready && !signal.aborted) recycle(worker);
+    else worker.terminate();
   }
 }
 // Compare the top three independent references in each family. The nearest

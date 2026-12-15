@@ -4,13 +4,19 @@
 
 Start with a model number, a clear photo of a label or a short video. Photos and raw label text stay in your browser. Online lookup shares a product name with Sketchfab. Check the product and revision before opening the instructions. If the product is missing, record your own steps with a camera, video or ordered photos.
 
+## Try a photo without a label
+
+Open the finder and take a photo with the whole product in view. The app compares both the complete photo and the object isolated from its surroundings. The text reader runs alongside that comparison. Stop a slow lookup, take another photo, or enter a name at any point. No account or uploaded image is needed.
+
+[Photo checks](assets/photo-checks.csv) include the previous first result, the new suggestions and the source titles the app opened. [Reference pages](assets/focus-sources.csv) identify the source of each comparison vector. `focus.bin` contains two signed, quantized 384-element descriptors per view, ordered by `focus.json`. The encoder uses 164 existing iFixit examples, 60 more views of common products and 30 previously available controller and earbud views for version matching. The reference photos themselves stay out of the app. The original scene can still be used if the foreground model fails.
+
 ## Look up a product online
 
 Try [Nintendo Switch](https://porspective.github.io/unbuild/#device/Nintendo_Switch), [Steam Deck](https://porspective.github.io/unbuild/#device/Steam_Deck) or [JBL Flip 5](https://porspective.github.io/unbuild/#device/JBL_Flip_5).
 
 Photograph a readable model label, or type a brand and model and select the exact version. The finder checks a directory of 37,632 device pages and 42,856 possible guide links from the public [iFixit sitemaps](https://www.ifixit.com/sitemap.xml). It searches [Sketchfab](https://sketchfab.com/developers/data-api/v3) live by product name. **Find** also searches for a model when no device page exists. Alternate models and procedures have separate selectors. Source links open the originals if an embedded viewer fails.
 
-The product name can come from a label or a visual match. The visual index adds 164 device photos. Each image can only suggest a product. Confirm the revision before using a guide. If the suggestion is wrong, choose **All products** and try the exact name. A product page may have no usable guide. A community mesh can show only the exterior. It cannot automatically animate a repair. The model viewer and [iFixit guide](https://www.ifixit.com/Help/HTML_Embed) work independently.
+The product name can come from a label or a visual match. A clear visual match opens the 3D model and guide automatically when both are available. If versions look alike, select the closest match or retake the photo. Compare the guide to your version before starting. If the suggestion is wrong, choose **All products** and try the exact name. A product page may have no usable guide. A community mesh can show only the exterior. It cannot automatically animate a repair. The model viewer and [iFixit guide](https://www.ifixit.com/Help/HTML_Embed) work independently.
 
 Typing suggestions and image processing run locally. Opening an online result sends the public product name to Sketchfab and loads third-party viewers. Submitting a custom search sends your typed terms. Leave out serial numbers and private information. The app does not send photos or raw OCR output to the providers.
 
@@ -20,7 +26,7 @@ The directory and photo features are derived from [iFixit contributors](https://
 
 ## Take a photo of a controller or earbuds
 
-Choose **Use camera** in [Find your product](https://porspective.github.io/unbuild/#find). Center one item, fill the frame and tap **Identify product**. You can also choose a saved photo. The app looks for printed model numbers and compares the picture with reference views on your device. A family match opens a rotatable preview. Confirm the version on the label or in Bluetooth settings to get the right steps. Choose **Other** if the version is missing.
+Choose **Use camera** in [Find your product](https://porspective.github.io/unbuild/#find). Center one item, fill the frame and tap **Identify product**. You can also choose a saved photo. The app looks for printed model numbers and compares the picture with reference views on your device. A strong match opens the illustrated guide directly. If two versions look alike, use a visible feature such as the directional pad or silicone tips to choose. Choose **Other** if the version is missing.
 
 | Guide | Coverage |
 | --- | --- |
@@ -49,7 +55,7 @@ For provenance, see [source details](assets/cad/README.md), [dependencies](vendo
 - **27 iPhone models.** Enter one of 116 [Apple A-numbers](https://support.apple.com/en-us/108044) or the model name for a repair manual. These entries only link to documentation.
 - **Other products.** Use the recording tools. A turntable scan estimates the visible surface. An illustrative exploded drawing cannot verify hidden parts.
 
-The finder checks up to four frames for local feature matches and readable labels. For uncertain images the hosted app can also compare a frame to examples from 13 Adafruit products and [52 controller, earbud and comparison views](assets/cad/everyday-sources.csv) using DINOv2 in a browser worker. The optional neural model and runtime download about 27 MB on first use. Similar examples are suggestions. Closely related housings can be visually indistinguishable. Confirm the product number.
+The finder checks up to four frames for local feature matches and readable labels. For uncertain images the hosted app can also compare a frame to examples from 13 Adafruit products and [52 controller, earbud and comparison views](assets/cad/everyday-sources.csv) using DINOv2 in a browser worker. On first use, the neural models and runtime download about 32 MB. The browser can keep them warm for 45 seconds after a match. Similar examples are suggestions. Closely related housings can be visually indistinguishable. Confirm the product number.
 
 Keyboard photos by Ruiz Brothers / Adafruit, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Original assets [141496](https://learn.adafruit.com/assets/141496), [141499](https://learn.adafruit.com/assets/141499), [141524](https://learn.adafruit.com/assets/141524), [141525](https://learn.adafruit.com/assets/141525) and [141532](https://learn.adafruit.com/assets/141532). The original STEP file is not distributed here. See [worker dependencies](vendor/README.md).
 

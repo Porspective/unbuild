@@ -32,7 +32,13 @@ function message(el, msg) {
   el.replaceChildren(p);
 }
 
-export function showOnline(root, row, back, unconfirmed = false) {
+export function showOnline(
+  root,
+  row,
+  back,
+  unconfirmed = false,
+  photo = false,
+) {
   const { name, slug } = row;
   const ctrl = new AbortController();
   const live = () =>
@@ -57,10 +63,10 @@ export function showOnline(root, row, back, unconfirmed = false) {
  </section>
  </div>`;
   host.querySelector("h2").textContent =
-    (unconfirmed ? "Possible match · " : "") + name;
+    (unconfirmed ? "Possible match · " : photo ? "Photo match · " : "") + name;
   const note = host.querySelector(".sourceNote");
   note.textContent =
-    "The 3D model is a community reference. Check your exact version against the guide before opening anything.";
+    "Compare the model and guide with your device before starting. Community models can differ from the real parts.";
   $("backFinder").onclick = back;
   const encoded = encodeURIComponent(name);
   const guides = guideList(row);
@@ -99,7 +105,7 @@ export function showOnline(root, row, back, unconfirmed = false) {
   if (unconfirmed) {
     message(
       $("guideFrame"),
-      "Check the model number or name against your product before viewing steps.",
+      "Compare the shape and controls with your item before opening this guide.",
     );
     const confirm = document.createElement("button");
     confirm.className = "primary";

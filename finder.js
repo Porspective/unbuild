@@ -1,4 +1,10 @@
 import {
+  loadPhotos,
+  rankPhoto,
+  pickDevice,
+  pickVariant,
+} from "./photo-rank.js";
+import {
   directory,
   suggestions,
   fromLabel,
@@ -8,7 +14,7 @@ import {
 } from "./discovery.js";
 import { showOnline } from "./online-view.js";
 import { products, illustrated, familyQuestions } from "./everyday.js";
-import { similar } from "./nearby.js";
+import { similar, releaseVision } from "./nearby.js";
 import { refreshCAD } from "./cad-search.js";
 import { getModel } from "./cad-loader.js";
 import {
@@ -60,12 +66,13 @@ export function finder({ scan, film, hp }, initial, originalFile) {
   <video hidden id="findPreview" muted playsinline></video>
   <span id="findTag">Adafruit 4×12 Ortho</span>
  </div>
+ <div id="scanState" hidden><span id="scanStage" role="status"></span><button id="cancelMatch">Stop</button></div>
  <div class="findActions">
  <button class="primary" id="takeProduct">${icon("camera")} Use camera</button>
  <button class="outline" id="addProduct">${icon("image")} Photo or video</button>
  </div>
  <input hidden id="findFile" type="file" accept="image/*,video/*,.mov,.webm">
- <p class="findNote">Center one item and fill the frame. Try the model label for a closer match. Photos and video stay on this device.</p>
+ <p class="findNote">Center one item and show the whole shape. Photos and video stay on this device.</p>
  </div>
  <div class="findList">
  <label for="findQuery">Brand, product or model number</label>
@@ -85,6 +92,7 @@ export function finder({ scan, film, hp }, initial, originalFile) {
       lookup?.abort();
       activeModel?.abort();
       ctrl.abort();
+      releaseVision();
       $("modal").classList.remove("lookupDialog");
     },
   );
@@ -130,6 +138,15 @@ export function finder({ scan, film, hp }, initial, originalFile) {
   }
   const web = $("webChoices"),
     grid = $("finder").querySelector(".findGrid");
+  const busy = $("scanState"),
+    stage = $("scanStage");
+  action("cancelMatch", () => {
+    ++ticket;
+    lookup?.abort();
+    busy.hidden = true;
+    text("findTag", "Your photo");
+    status("Stopped. Try another angle or enter a product name.");
+  });
   const hosted = location.protocol !== "file:";
   if (!hosted) {
     $("onlineSubmit").hidden = true;
@@ -159,7 +176,7 @@ export function finder({ scan, film, hp }, initial, originalFile) {
     }
     web.scrollTop = 0;
   }
-  function online(row, unconfirmed = false) {
+  function online(row, unconfirmed = false, photo = false) {
     if (!valid() || !allowedName(row.name)) return;
     lookup?.abort();
     ticket++;
@@ -179,6 +196,7 @@ export function finder({ scan, film, hp }, initial, originalFile) {
         $("modal").scrollTop = 0;
       },
       unconfirmed,
+      photo,
     );
   }
   async function submit() {
@@ -269,6 +287,7 @@ export function finder({ scan, film, hp }, initial, originalFile) {
   });
   action("lookupFilm", startFilm);
   function openItem(d) {
+    lookup?.abort();
     ticket++;
     clearCamera();
     $("finder").querySelector(".findGrid").hidden = true;
@@ -358,6 +377,7 @@ export function finder({ scan, film, hp }, initial, originalFile) {
         const open = () =>
           blueprint("catalog", null, null, {
             id: d.id,
+            photo: d.photo,
             links: d.links,
             model,
             layer,
@@ -556,6 +576,55 @@ export function finder({ scan, film, hp }, initial, originalFile) {
     query.value = "";
     web.replaceChildren();
     const readings = [];
+    const current = lookup;
+    busy.hidden = false;
+    const started = performance.now();
+    let phase = "Opening photo";
+    const update = () =>
+      (stage.textContent =
+        phase + " · " + Math.floor((performance.now() - started) / 1000) + "s");
+    const step = (name) => {
+      phase = name;
+      update();
+    };
+    update();
+    const timerId = setInterval(update, 1000);
+    current.signal.addEventListener(
+      "abort",
+      () => {
+        clearInterval(timerId);
+        if (lookup === current) busy.hidden = true;
+      },
+      { once: true },
+    );
+    const rowsReady = hosted
+      ? directory().catch(() => [])
+      : Promise.resolve([]);
+    let scene, subject, vision;
+    function scan(c) {
+      const timer = setTimeout(() => current.abort(), 30000);
+      return Promise.all([
+        similar(
+          c,
+          current.signal,
+          (v, f) => {
+            scene = v;
+            subject = f;
+          },
+          () => {
+            if (alive()) step("Isolating the product");
+          },
+        ).catch(() => []),
+        loadPhotos(),
+      ]).finally(() => clearTimeout(timer));
+    }
+    function bounded(task, ms) {
+      let timer;
+      const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Error("Timed out")), ms);
+      });
+      return Promise.race([task, timeout]).finally(() => clearTimeout(timer));
+    }
     render([], "Checking the product…");
     list.replaceChildren();
     const matches = new Set();
@@ -564,7 +633,7 @@ export function finder({ scan, film, hp }, initial, originalFile) {
       selected;
     try {
       for (let i = 0; i < n; i++) {
-        const c = await getFrame(i);
+        const c = await bounded(Promise.resolve(getFrame(i)), 15000);
         if (!alive()) return;
         if (!i || i === 1) sample = c;
         img.src = c.toDataURL("image/jpeg", 0.87);
@@ -573,7 +642,12 @@ export function finder({ scan, film, hp }, initial, originalFile) {
           "findTag",
           n === 1 ? "Your photo" : "Checking view " + (i + 1) + " / " + n,
         );
-        const vis = await visualMatch(c).catch(() => null);
+        if (hosted && n === 1) {
+          step("Comparing photos");
+          status("Looking for a match on this device…");
+          vision = scan(c);
+        }
+        const vis = await bounded(visualMatch(c), 5500).catch(() => null);
         if (!alive()) return;
         if (vis && (!best || vis.score > best.score)) {
           best = vis;
@@ -583,9 +657,9 @@ export function finder({ scan, film, hp }, initial, originalFile) {
           (!vis || vis.item.pid || vis.score < 15) &&
           location.protocol !== "file:"
         ) {
-          status("Reading model numbers on this device…");
+          if (n > 1) status("Reading visible text…");
           try {
-            const label = await readLabel(c);
+            const label = await bounded(readLabel(c), 5500);
             if (!alive()) return;
             readings.push(label);
             identify(label).forEach((d) => matches.add(d));
@@ -608,7 +682,7 @@ export function finder({ scan, film, hp }, initial, originalFile) {
         return;
       }
       if (!matches.size && sample && location.protocol !== "file:") {
-        const rows = await directory().catch(() => []);
+        const rows = await rowsReady;
         if (!alive()) return;
         const labels = fromLabel(rows, readings.join(" ")).filter((r) =>
           allowedName(r.name),
@@ -619,36 +693,46 @@ export function finder({ scan, film, hp }, initial, originalFile) {
           if (labels.length === 1) online(labels[0], true);
           return;
         }
-        status("Comparing product photos on this device…");
-        let vector;
-        const current = lookup,
-          timer = setTimeout(() => current.abort(), 30000);
-        const nearby = await similar(
-          sample,
-          current.signal,
-          (v) => (vector = v),
-        )
-          .catch(() => [])
-          .finally(() => clearTimeout(timer));
+        const [nearby, refs] = await (vision ?? scan(sample));
         if (!alive()) return;
+        step("Checking versions");
+        const ranking = scene ? rankPhoto(refs, scene, subject) : [];
         if (nearby[0]?.family) {
-          await previewFamily(nearby[0]);
+          const family = nearby[0].family;
+          const options = products.filter((r) => r.family === family);
+          const choice =
+            family === "dualsense" ? "dualsense" : pickVariant(ranking, family);
+          const item = options.find((d) => d.id === choice);
+          if (item) {
+            render(options, "Photo match. Choose another version if needed.");
+            openItem({ ...item, photo: true });
+          } else await previewFamily(nearby[0]);
           return;
         }
-        if (vector && rows.length) {
-          const refs = await fetch("assets/device-photos.json", {
-            signal: current.signal,
-          })
-            .then((r) => r.json())
-            .catch(() => []);
-          if (!alive()) return;
-          const choices = photoChoices(rows, vector, refs).filter((r) =>
-            allowedName(r.name),
-          );
+        if (scene && rows.length) {
+          const decision = pickDevice(ranking);
+          let choices = decision.choices
+            .map((slug) => rows.find((d) => d.slug === slug))
+            .filter((r) => r && allowedName(r.name));
+          if (!refs.length) {
+            const legacy = await fetch("assets/device-photos.json", {
+              signal: current.signal,
+            })
+              .then((r) => r.json())
+              .catch(() => []);
+            if (!alive()) return;
+            choices = photoChoices(rows, scene, legacy).filter((r) =>
+              allowedName(r.name),
+            );
+          }
           if (choices.length) {
-            status("Possible visual match. Check your model number.");
+            status(
+              "Compare the shape and controls. Choose the closest version.",
+            );
             webChoices(choices, "Similar products");
-            if (choices.length === 1) online(choices[0], true);
+            if (decision.automatic && choices[0].slug === decision.choices[0])
+              online(choices[0], false, true);
+            else if (choices.length === 1) online(choices[0], true);
             return;
           }
         }
@@ -679,11 +763,13 @@ export function finder({ scan, film, hp }, initial, originalFile) {
               : "Label match. ") + evidence([...matches])
           : failed
             ? "Label reader unavailable. Type the model number."
-            : "No reliable match. Photograph the label or type the brand and model, then tap Find.",
+            : "No reliable match. Try a closer photo from a different angle or enter the product name.",
       );
     } catch {
       if (alive())
         render([], "Couldn’t read this file. Try a clear product photo.");
+    } finally {
+      current.abort();
     }
   }
   async function useFile(file) {
@@ -731,6 +817,7 @@ export function finder({ scan, film, hp }, initial, originalFile) {
       recognize(() => c);
       return;
     }
+    lookup?.abort();
     const id = ++ticket;
     try {
       const feed = await camera();

@@ -3389,3 +3389,40 @@ dialog.lookupDialog {
     max-height: 232px;
   }
 }
+#scanState {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 3px 6px 3px 12px;
+  background: #102638;
+  color: #fff;
+  border-radius: 9px;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+#scanState:before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  border: 2px solid #7991a1;
+  border-top-color: #ff9355;
+  border-radius: 50%;
+  animation: recognizing 1s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes recognizing {
+  to {
+    transform: rotate(360deg);
+  }
+}
+#cancelMatch {
+  margin-left: auto;
+  color: #ffb583;
+  min-height: 36px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #scanState:before {
+    animation: none;
+  }
+}
